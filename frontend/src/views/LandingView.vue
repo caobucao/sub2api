@@ -17,11 +17,11 @@
 
   <header class="site-header">
     <nav class="nav-shell" :aria-label="tr('主导航', 'Main navigation')">
-      <a class="brand" href="/" :aria-label="tr('元欣AI Sub2API 首页', 'Sub2API home')"><span class="brand-mark"><img v-if="siteLogo" :src="siteLogo" alt="" style="width:100%;height:100%;object-fit:contain" /><svg v-else viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5 13.9 10l6.6 2-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-2L12 3.5Z"/></svg></span><span class="brand-copy"><strong>{{ siteName }}</strong><small>Sub2API</small></span></a>
-      <div class="nav-links"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><a href="#models">{{ tr('模型生态', 'Models') }}</a><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a></div>
+      <a class="brand" href="/" :aria-label="tr('元欣AI 首页', 'Yuanxin AI home')"><span class="brand-mark"><img v-if="siteLogo" :src="siteLogo" alt="" style="width:100%;height:100%;object-fit:contain" /><svg v-else viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5 13.9 10l6.6 2-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-2L12 3.5Z"/></svg></span><span class="brand-copy"><strong>{{ siteName }}</strong><small>AI Gateway</small></span></a>
+      <div class="nav-links"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><router-link v-if="showModelPlazaEntry" to="/model-plaza">{{ tr('模型广场', 'Models') }}</router-link><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a></div>
       <div class="nav-actions"><div class="c-locale"><LocaleSwitcher /></div><a class="nav-login" :href="isAuthenticated ? dashboardPath : '/login'">{{ isAuthenticated ? tr('控制台', 'Console') : tr('登录', 'Log in') }}</a><a class="btn btn-primary btn-sm" :href="primaryPath">{{ tr('开始使用', 'Get started') }}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
     </nav>
-    <nav class="mobile-links" :aria-label="tr('移动端导航', 'Mobile navigation')"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><a href="#models">{{ tr('模型生态', 'Models') }}</a><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a></nav>
+    <nav class="mobile-links" :aria-label="tr('移动端导航', 'Mobile navigation')"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><router-link v-if="showModelPlazaEntry" to="/model-plaza">{{ tr('模型广场', 'Models') }}</router-link><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a></nav>
   </header>
 
   <main id="main">
@@ -139,11 +139,11 @@
   </main>
 
   <footer class="site-footer"><div class="container"><div class="footer-main">
-    <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark"><img v-if="siteLogo" :src="siteLogo" alt="" style="width:100%;height:100%;object-fit:contain" /><svg v-else viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5 13.9 10l6.6 2-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-2L12 3.5Z"/></svg></span><span class="brand-copy"><strong>{{ siteName }}</strong><small>Sub2API</small></span></a><p>{{ tr('统一 AI API 网关，连接模型、账号、密钥与用量，让 AI 能力更容易被产品使用。', 'A unified AI API gateway connecting models, accounts, keys and usage, making AI capabilities easier to build into products.') }}</p></div>
+    <div class="footer-brand"><a class="brand" href="/"><span class="brand-mark"><img v-if="siteLogo" :src="siteLogo" alt="" style="width:100%;height:100%;object-fit:contain" /><svg v-else viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5 13.9 10l6.6 2-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-2L12 3.5Z"/></svg></span><span class="brand-copy"><strong>{{ siteName }}</strong><small>AI Gateway</small></span></a><p>{{ tr('统一 AI API 网关，连接模型、账号、密钥与用量，让 AI 能力更容易被产品使用。', 'A unified AI API gateway connecting models, accounts, keys and usage, making AI capabilities easier to build into products.') }}</p></div>
     <div class="footer-column"><h3>{{ tr('产品', 'Product') }}</h3><ul><li><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a></li><li><a href="#quickstart">{{ tr('快速接入', 'Quick start') }}</a></li><li><a href="#models">{{ tr('模型生态', 'Model ecosystem') }}</a></li></ul></div>
     <div class="footer-column"><h3>{{ tr('资源', 'Resources') }}</h3><ul><li><a href="#quickstart">{{ tr('接入文档', 'Integration guide') }}</a></li><li><a href="#quickstart">{{ tr('API 示例', 'API example') }}</a></li><li><a href="#final-cta">{{ tr('开始使用', 'Get started') }}</a></li></ul></div>
-    <div class="footer-column"><h3>{{ tr('账户', 'Account') }}</h3><ul><li><a :href="isAuthenticated ? dashboardPath : '/login'">{{ tr('登录', 'Log in') }}</a></li><li><a :href="primaryPath">{{ isAuthenticated ? tr('控制台', 'Console') : canRegister ? tr('注册', 'Register') : tr('登录', 'Log in') }}</a></li><li><a :href="isAuthenticated ? dashboardPath : '/login'">{{ tr('控制台', 'Console') }}</a></li></ul></div>
-  </div><div class="footer-bottom"><p>© {{ currentYear }} {{ siteName }} · Sub2API</p><p>{{ tr('概念设计稿 · 不包含真实客户数据、服务承诺或 SLA。', 'Concept design · No real customer data, service commitment or SLA is implied.') }}</p></div></div></footer>
+    <div class="footer-column"><h3>{{ tr('账户', 'Account') }}</h3><ul><li><a :href="isAuthenticated ? dashboardPath : '/login'">{{ isAuthenticated ? tr('控制台', 'Console') : tr('登录', 'Log in') }}</a></li><li v-if="!isAuthenticated && canRegister"><a href="/register">{{ tr('注册', 'Register') }}</a></li></ul></div>
+  </div><div class="footer-bottom"><p>© {{ currentYear }} {{ siteName }}</p></div></div></footer>
 
   </div>
 </template>
@@ -154,6 +154,7 @@ import { useI18n } from 'vue-i18n'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import { useAuthStore, useAppStore } from '@/stores'
 import { sanitizeUrl } from '@/utils/url'
+import { FeatureFlags, isFeatureFlagEnabled } from '@/utils/featureFlags'
 
 const { locale } = useI18n()
 const authStore = useAuthStore()
@@ -165,8 +166,13 @@ const isAdmin = computed(() => authStore.isAdmin)
 const dashboardPath = computed(() => (isAdmin.value ? '/admin/dashboard' : '/dashboard'))
 const canRegister = computed(() => appStore.cachedPublicSettings?.registration_enabled === true)
 const primaryPath = computed(() => (isAuthenticated.value ? dashboardPath.value : canRegister.value ? '/register' : '/login'))
+const modelPlazaEnabled = computed(() => isFeatureFlagEnabled(FeatureFlags.modelPlaza))
+const modelPlazaRequiresAuth = computed(() => appStore.cachedPublicSettings?.model_plaza_require_auth === true)
+const showModelPlazaEntry = computed(
+  () => modelPlazaEnabled.value && (isAuthenticated.value || !modelPlazaRequiresAuth.value),
+)
 
-const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
+const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || '元欣AI')
 const siteLogo = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.site_logo || appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
 const docUrl = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.doc_url || appStore.docUrl || ''))
 const docsHref = computed(() => docUrl.value || '#quickstart')

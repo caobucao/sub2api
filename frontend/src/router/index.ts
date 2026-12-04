@@ -192,8 +192,7 @@ const routes: RouteRecordRaw[] = [
     name: 'Landing',
     component: () => import('@/views/LandingView.vue'),
     meta: {
-      requiresAuth: false,
-      title: 'Home'
+      requiresAuth: false
     }
   },
   {
