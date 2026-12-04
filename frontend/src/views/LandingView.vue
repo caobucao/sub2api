@@ -18,10 +18,10 @@
   <header class="site-header">
     <nav class="nav-shell" :aria-label="tr('主导航', 'Main navigation')">
       <a class="brand" href="/" :aria-label="tr('元欣AI 首页', 'Yuanxin AI home')"><span class="brand-mark"><img v-if="siteLogo" :src="siteLogo" alt="" style="width:100%;height:100%;object-fit:contain" /><svg v-else viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5 13.9 10l6.6 2-6.6 1.9L12 20.5l-1.9-6.6L3.5 12l6.6-2L12 3.5Z"/></svg></span><span class="brand-copy"><strong>{{ siteName }}</strong><small>AI Gateway</small></span></a>
-      <div class="nav-links"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><router-link v-if="showModelPlazaEntry" to="/model-plaza">{{ tr('模型广场', 'Models') }}</router-link><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a></div>
+      <div class="nav-links"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><a href="#models">{{ tr('模型生态', 'Model ecosystem') }}</a><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a><router-link v-if="showModelPlazaEntry" to="/model-plaza">{{ tr('模型广场', 'Model Plaza') }}</router-link></div>
       <div class="nav-actions"><div class="c-locale"><LocaleSwitcher /></div><a class="nav-login" :href="isAuthenticated ? dashboardPath : '/login'">{{ isAuthenticated ? tr('控制台', 'Console') : tr('登录', 'Log in') }}</a><a class="btn btn-primary btn-sm" :href="primaryPath">{{ tr('开始使用', 'Get started') }}<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
     </nav>
-    <nav class="mobile-links" :aria-label="tr('移动端导航', 'Mobile navigation')"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><router-link v-if="showModelPlazaEntry" to="/model-plaza">{{ tr('模型广场', 'Models') }}</router-link><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a></nav>
+    <nav class="mobile-links" :aria-label="tr('移动端导航', 'Mobile navigation')"><a href="#capabilities">{{ tr('核心能力', 'Capabilities') }}</a><a href="#models">{{ tr('模型生态', 'Model ecosystem') }}</a><a href="#quickstart">{{ tr('接入文档', 'Docs') }}</a><router-link v-if="showModelPlazaEntry" to="/model-plaza">{{ tr('模型广场', 'Model Plaza') }}</router-link></nav>
   </header>
 
   <main id="main">
