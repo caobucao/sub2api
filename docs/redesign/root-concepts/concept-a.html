@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方案 A · 深色开发者网络风 · 元欣AI</title>
+<style>
+  :root {
+    --bg: #060a12;
+    --bg-soft: #0a111d;
+    --panel: rgba(13, 23, 37, .78);
+    --panel-solid: #0d1725;
+    --line: rgba(148, 184, 190, .14);
+    --line-bright: rgba(94, 234, 212, .28);
+    --text: #eef8f7;
+    --text-2: #a5b8c2;
+    --muted: #6f8794;
+    --mint: #5eead4;
+    --cyan: #22d3ee;
+    --blue: #60a5fa;
+    --green: #34d399;
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --sans: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background: var(--bg);
+    font-family: var(--sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; }
+  svg.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+  .mono { font-family: var(--mono); }
+  .glow { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; }
+  .glow.one { width: 560px; height: 560px; right: -180px; top: -220px; background: rgba(34,211,238,.13); }
+  .glow.two { width: 460px; height: 460px; left: -220px; top: 460px; background: rgba(20,184,166,.1); }
+  .grid-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: linear-gradient(rgba(94,234,212,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(94,234,212,.04) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 72%);
+  }
+  .hero-wrap { position: relative; overflow: hidden; }
+  .nav { position: relative; z-index: 5; height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 750; letter-spacing: -.02em; }
+  .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: linear-gradient(145deg, #5eead4, #0f766e 60%, #1d4ed8); color: #041310; font-weight: 900; box-shadow: 0 0 28px rgba(94,234,212,.22); }
+  .brand small { display: block; color: var(--muted); font: 9px/1.2 var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+  .nav-links { display: flex; gap: 28px; margin-left: 48px; color: var(--text-2); font-size: 13px; }
+  .nav-links a:hover { color: var(--mint); }
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .btn { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 10px; border: 1px solid transparent; font-size: 13px; font-weight: 650; cursor: pointer; transition: .2s ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--mint); color: #041310; box-shadow: 0 10px 30px rgba(94,234,212,.16); }
+  .btn-primary:hover { background: #99f6e4; }
+  .btn-ghost { color: var(--text-2); border-color: var(--line); background: rgba(255,255,255,.025); }
+  .btn-ghost:hover { border-color: var(--line-bright); color: var(--text); }
+  .btn:focus-visible, a:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+
+  .hero { position: relative; z-index: 2; text-align: center; padding: 76px 0 46px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 9px; padding: 7px 12px; border: 1px solid var(--line-bright); border-radius: 999px; color: #a7f3d0; background: rgba(94,234,212,.055); font: 11px var(--mono); }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px rgba(52,211,153,.1), 0 0 14px rgba(52,211,153,.7); }
+  .hero h1 { max-width: 900px; margin: 25px auto 20px; font-size: clamp(42px, 6vw, 72px); line-height: 1.06; letter-spacing: -.06em; }
+  .hero h1 span { color: var(--mint); background: linear-gradient(100deg, #5eead4, #22d3ee 55%, #60a5fa); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { max-width: 650px; margin: 0 auto; color: var(--text-2); font-size: 17px; line-height: 1.85; }
+  .hero-actions { display: flex; justify-content: center; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+  .endpoint { display: inline-flex; align-items: center; gap: 10px; margin-top: 26px; padding: 8px 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.02); font: 11px var(--mono); }
+  .endpoint b { color: var(--mint); font-weight: 600; }
+  .endpoint i { width: 1px; height: 12px; background: var(--line); }
+
+  .console { position: relative; z-index: 2; margin: 28px auto 0; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(180deg, rgba(15,28,45,.92), rgba(8,16,27,.94)); box-shadow: 0 40px 100px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.04); overflow: hidden; }
+  .console-top { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 8px; height: 8px; border-radius: 50%; background: #26384a; }
+  .dots i:first-child { background: #fb7185; } .dots i:nth-child(2) { background: #fbbf24; } .dots i:nth-child(3) { background: #34d399; }
+  .console-title { font: 11px var(--mono); color: #8ba3af; }
+  .console-tabs { margin-left: auto; display: flex; gap: 4px; font: 10px var(--mono); }
+  .console-tabs span { padding: 5px 9px; border-radius: 6px; color: var(--muted); }
+  .console-tabs .active { color: var(--mint); background: rgba(94,234,212,.08); }
+  .console-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+  .stat { padding: 17px 22px; border-right: 1px solid var(--line); }
+  .stat:last-child { border-right: 0; }
+  .stat label { display: block; color: var(--muted); font-size: 10px; }
+  .stat strong { display: block; margin-top: 4px; font: 600 19px var(--mono); }
+  .stat small { color: var(--green); font-size: 10px; }
+  .route-area { padding: 30px 26px 24px; }
+  .route-flow { display: grid; grid-template-columns: .8fr 1.25fr 1fr; align-items: center; gap: 22px; }
+  .route-node { position: relative; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.025); }
+  .route-node .node-label { color: var(--muted); font: 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  .route-node h3 { margin: 6px 0 3px; font-size: 14px; }
+  .route-node p { margin: 0; color: var(--muted); font-size: 10px; }
+  .route-node.gateway { border-color: var(--line-bright); background: radial-gradient(circle at 50% 0, rgba(94,234,212,.12), transparent 70%), rgba(94,234,212,.035); box-shadow: 0 0 40px rgba(20,184,166,.08); text-align: center; }
+  .gateway-icon { width: 42px; height: 42px; margin: 0 auto 9px; display: grid; place-items: center; border-radius: 12px; color: #041310; background: var(--mint); }
+  .providers { display: grid; gap: 8px; }
+  .provider { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.02); font-size: 11px; }
+  .provider i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: #17283a; color: var(--mint); font: 700 9px var(--mono); font-style: normal; }
+  .provider span:last-child { margin-left: auto; color: var(--green); font: 9px var(--mono); }
+  .flow-line { position: relative; height: 2px; background: linear-gradient(90deg, rgba(94,234,212,.1), rgba(94,234,212,.45), rgba(96,165,250,.12); }
+  .flow-line::after { content: ""; position: absolute; top: -3px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 12px var(--mint); animation: packet 2.8s linear infinite; }
+  .flow-line.two::after { animation-delay: 1.2s; background: var(--blue); box-shadow: 0 0 12px var(--blue); }
+  @keyframes packet { from { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { left: calc(100% - 8px); opacity: 0; } }
+  .request-log { margin-top: 24px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 11px; background: #07101b; font: 10.5px/1.9 var(--mono); color: #78929e; overflow-x: auto; white-space: nowrap; }
+  .log-time { color: #4f6b78; } .log-ok { color: var(--green); } .log-model { color: #c4b5fd; } .log-latency { color: var(--mint); }
+
+  .logo-strip { padding: 34px 0 20px; }
+  .logo-strip p { margin: 0 0 16px; text-align: center; color: var(--muted); font: 10px var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .logos { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .logos span { padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px; color: var(--text-2); background: rgba(255,255,255,.018); font-size: 11px; }
+
+  .bento { padding: 64px 0 84px; }
+  .section-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+  .section-head h2 { margin: 0 0 8px; font-size: 32px; letter-spacing: -.04em; }
+  .section-head p { margin: 0; color: var(--text-2); font-size: 14px; }
+  .bento-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+  .feature { grid-column: span 4; min-height: 230px; padding: 24px; border: 1px solid var(--line); border-radius: 17px; background: linear-gradient(160deg, rgba(16,30,47,.75), rgba(9,17,28,.75)); position: relative; overflow: hidden; }
+  .feature.wide { grid-column: span 8; }
+  .feature h3 { margin: 18px 0 8px; font-size: 16px; }
+  .feature p { margin: 0; color: var(--text-2); font-size: 12.5px; line-height: 1.8; max-width: 460px; }
+  .f-icon { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line-bright); border-radius: 11px; color: var(--mint); background: rgba(94,234,212,.06); }
+  .mini-code { margin-top: 20px; padding: 14px; border-radius: 10px; background: #060d16; border: 1px solid var(--line); color: #8aa3af; font: 10.5px/1.85 var(--mono); overflow-x: auto; white-space: nowrap; }
+  .mini-code b { color: var(--mint); font-weight: 500; }
+  .meter { margin-top: 22px; display: grid; gap: 12px; }
+  .meter-row { display: grid; grid-template-columns: 74px 1fr 44px; align-items: center; gap: 10px; color: var(--muted); font: 10px var(--mono); }
+  .meter-track { height: 5px; border-radius: 99px; background: #142333; overflow: hidden; }
+  .meter-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--mint), var(--cyan)); }
+
+  .final-cta { padding: 0 0 80px; }
+  .cta-panel { position: relative; overflow: hidden; padding: 52px 40px; text-align: center; border: 1px solid var(--line-bright); border-radius: 22px; background: radial-gradient(circle at 50% 0, rgba(94,234,212,.15), transparent 55%), rgba(11,23,37,.8); }
+  .cta-panel h2 { margin: 0 0 12px; font-size: 36px; letter-spacing: -.045em; }
+  .cta-panel p { margin: 0 auto 26px; color: var(--text-2); font-size: 14px; }
+  .footer { border-top: 1px solid var(--line); padding: 26px 0 34px; color: var(--muted); font-size: 11px; }
+  .footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 900px) {
+    .nav-links { display: none; }
+    .hero { padding-top: 54px; }
+    .route-flow { grid-template-columns: 1fr; }
+    .flow-line { width: 2px; height: 28px; margin: 0 auto; background: linear-gradient(180deg, rgba(94,234,212,.1), rgba(94,234,212,.45), rgba(96,165,250,.12)); }
+    .flow-line::after { animation: packet-vertical 2.8s linear infinite; }
+    @keyframes packet-vertical { from { top: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { top: calc(100% - 8px); opacity: 0; } }
+    .console-stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2) { border-right: 0; }
+    .stat:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+    .feature, .feature.wide { grid-column: span 12; }
+    .section-head { display: block; }
+  }
+  @media (max-width: 560px) {
+    .wrap { width: calc(100% - 32px); }
+    .nav { height: 66px; }
+    .brand small { display: none; }
+    .nav-actions .btn-ghost { display: none; }
+    .hero h1 { font-size: 40px; }
+    .hero p { font-size: 15px; }
+    .endpoint { max-width: 100%; overflow-x: auto; white-space: nowrap; }
+    .console-top, .route-area { padding-left: 14px; padding-right: 14px; }
+    .console-tabs { display: none; }
+    .stat { padding: 14px; }
+    .stat strong { font-size: 16px; }
+    .cta-panel { padding: 38px 20px; }
+    .cta-panel h2 { font-size: 29px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="hero-wrap">
+  <div class="grid-bg"></div>
+  <div class="glow one"></div><div class="glow two"></div>
+  <header class="wrap nav">
+    <a class="brand" href="#">
+      <span class="brand-mark">元</span>
+      <span>元欣AI<small>AI Gateway</small></span>
+    </a>
+    <nav class="nav-links"><a href="#">模型广场</a><a href="#">开发文档</a><a href="#">服务状态</a></nav>
+    <div class="nav-actions">
+      <a class="btn btn-ghost" href="#">登录</a>
+      <a class="btn btn-primary" href="#">开始使用 <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </header>
+
+  <section class="wrap hero">
+    <span class="status-pill"><i class="status-dot"></i> ROUTING NETWORK · 概念演示</span>
+    <h1>把每一次 AI 请求，<br /><span>路由到最合适的模型</span></h1>
+    <p>统一 API 接入、账号池调度、会话保持与实时用量分析。让应用不再被单一上游、限流和不可见的成本拖住。</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#">立即接入 <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn btn-ghost" href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 19a2 2 0 0 1 2-2h14"/></svg> 阅读开发文档</a>
+    </div>
+    <div class="endpoint"><b>POST</b> /v1/chat/completions <i></i> Authorization: Bearer $SUB2API_KEY</div>
+  </section>
+
+  <section class="wrap console" aria-label="请求路由示意图">
+    <div class="console-top">
+      <div class="dots"><i></i><i></i><i></i></div>
+      <span class="console-title">live-routing.map</span>
+      <div class="console-tabs"><span class="active">ROUTES</span><span>LOGS</span><span>METRICS</span></div>
+    </div>
+    <div class="console-stats">
+      <div class="stat"><label>Requests / min</label><strong>12,846</strong><small>↑ 18.2% 示意</small></div>
+      <div class="stat"><label>Success rate</label><strong>99.24%</strong><small>演示数据</small></div>
+      <div class="stat"><label>P95 latency</label><strong>1.42s</strong><small>gateway only</small></div>
+      <div class="stat"><label>Active accounts</label><strong>36</strong><small>across 5 providers</small></div>
+    </div>
+    <div class="route-area">
+      <div class="route-flow">
+        <div class="route-node">
+          <span class="node-label">01 · Client</span>
+          <h3>你的应用</h3>
+          <p>统一 SDK / HTTP API</p>
+        </div>
+        <div class="route-node gateway">
+          <div class="gateway-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg></div>
+          <span class="node-label">02 · Gateway</span>
+          <h3>元欣AI 智能调度</h3>
+          <p>权重 · 配额 · 会话 · 故障切换</p>
+        </div>
+        <div class="providers">
+          <div class="provider"><i>C</i>Claude 账号池<span>● healthy</span></div>
+          <div class="provider"><i>G</i>GPT / OpenAI<span>● healthy</span></div>
+          <div class="provider"><i>G</i>Gemini<span>● healthy</span></div>
+        </div>
+      </div>
+      <div class="request-log">
+        <div><span class="log-time">10:42:08</span> <span class="log-ok">200</span> <span class="log-model">claude-sonnet</span> route=account-07 tokens=12,480 <span class="log-latency">1.42s</span></div>
+        <div><span class="log-time">10:42:07</span> <span class="log-ok">200</span> <span class="log-model">gpt-4.1</span> route=account-12 tokens=3,216 <span class="log-latency">0.86s</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap logo-strip">
+    <p>One gateway · multiple model providers</p>
+    <div class="logos"><span>Claude</span><span>GPT / OpenAI</span><span>Gemini</span><span>Antigravity</span><span>Grok</span></div>
+  </div>
+</div>
+
+<section class="wrap bento">
+  <div class="section-head">
+    <div><h2>不只是转发请求</h2><p>把稳定性、成本和控制权放进同一套基础设施。</p></div>
+  </div>
+  <div class="bento-grid">
+    <article class="feature wide">
+      <div class="f-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></div>
+      <h3>一个密钥，统一接入</h3>
+      <p>兼容常见 API 协议，减少多平台适配工作。按分组、模型和配额管理不同业务的访问边界。</p>
+      <div class="mini-code"><b>Authorization:</b> Bearer $SUB2API_KEY<br /><b>POST</b> /v1/chat/completions &nbsp;·&nbsp; /v1/messages &nbsp;·&nbsp; /v1/responses</div>
+    </article>
+    <article class="feature">
+      <div class="f-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M7 15l4-5 3 3 5-7"/></svg></div>
+      <h3>可观测的用量与成本</h3>
+      <p>请求、Token、缓存、延迟和实际费用集中统计，快速定位异常消耗。</p>
+      <div class="meter">
+        <div class="meter-row"><span>CLAUDE</span><div class="meter-track"><i style="width:76%"></i></div><span>76%</span></div>
+        <div class="meter-row"><span>GPT</span><div class="meter-track"><i style="width:52%"></i></div><span>52%</span></div>
+        <div class="meter-row"><span>GEMINI</span><div class="meter-track"><i style="width:34%"></i></div><span>34%</span></div>
+      </div>
+    </article>
+    <article class="feature">
+      <div class="f-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 7.8 7.5 9.5 4.3-1.7 7.5-5 7.5-9.5V6L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></svg></div>
+      <h3>配额与访问控制</h3>
+      <p>为密钥、用户和分组设置额度、速率和模型权限，避免共享账户被无序消耗。</p>
+    </article>
+    <article class="feature wide">
+      <div class="f-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M18 18.72a9.09 9.09 0 0 0 3.74-.48 3 3 0 0 0-4.68-2.72M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path d="M6 18.72a5.98 5.98 0 0 1 6-5.97 5.98 5.98 0 0 1 6 5.97"/></svg></div>
+      <h3>账号池调度与故障切换</h3>
+      <p>结合账号状态、分组、配额和会话保持策略选择上游；遇到限流或异常时按既有策略切换，降低单点故障对应用的影响。</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap final-cta">
+  <div class="cta-panel">
+    <h2>准备好统一你的 AI 入口？</h2>
+    <p>从第一个 API Key 开始，逐步建立稳定、可观测的模型访问层。</p>
+    <a class="btn btn-primary" href="#">进入控制台 <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</section>
+
+<footer class="footer"><div class="wrap"><span>© 2026 元欣AI · 设计概念稿，数据均为示意</span><span>文档 · 服务条款 · 隐私政策 · GitHub</span></div></footer>
+</body>
+</html>

@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="元欣AI / Sub2API 统一 AI API 网关：模型接入、账号池调度、用量计费与订阅配额。本页为浅色极简首页设计概念稿。">
+  <title>元欣AI · 把 AI 能力，装进一个 API</title>
+  <style>
+:root{--bg:#F6F7F2;--surface:#FCFDF9;--surface-soft:#F0F3EA;--surface-warm:#FAF8F1;--ink:#173F33;--ink-strong:#102F26;--ink-soft:#456256;--muted:#748278;--faint:#96A198;--line:#DDE3D7;--line-strong:#C8D2C2;--lime:#DDF28B;--lime-deep:#C9E46F;--orange:#E89A52;--orange-soft:#FBEBDC;--forest:#173F33;--forest-hover:#245644;--white:#FFFFFF;--radius-sm:8px;--radius-md:12px;--radius-lg:18px;--shadow-console:0 36px 90px -54px rgba(20,55,43,0.5),0 1px 0 rgba(255,255,255,0.9) inset;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;--serif:Georgia,"Times New Roman","Songti SC","STSong",serif}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:104px}
+body{margin:0;min-width:0;overflow-x:clip;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+@supports not (overflow:clip){body{overflow-x:hidden}
+}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+svg{display:block;max-width:100%}
+::selection{background:var(--lime);color:var(--ink-strong)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:4px;border-radius:5px}
+.svg-sprite{position:absolute;width:0;height:0;overflow:hidden}
+.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:fixed;z-index:100;top:12px;left:12px;padding:10px 16px;border-radius:var(--radius-sm);background:var(--ink);color:var(--white);font-size:14px;transform:translateY(-160%);transition:transform 160ms ease}
+.skip-link:focus{transform:translateY(0)}
+.container{width:min(1240px,calc(100% - 80px));margin-inline:auto;min-width:0}
+.eyebrow{display:flex;align-items:center;gap:10px;color:var(--ink-soft);font-size:10px;font-weight:700;letter-spacing:0.16em;line-height:1.4;text-transform:uppercase}
+.eyebrow-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--orange);box-shadow:0 0 0 4px rgba(232,154,82,0.13)}
+.eyebrow-rule{width:34px;height:1px;margin-left:2px;background:var(--line-strong)}
+.section-title{color:var(--ink);font-size:clamp(34px,4vw,52px);font-weight:650;letter-spacing:-0.055em;line-height:1.18}
+.section-copy{color:var(--ink-soft);font-size:15px;line-height:1.9}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 20px;border:1px solid transparent;border-radius:10px;font-size:14px;font-weight:650;line-height:1;white-space:nowrap;transition:background-color 180ms ease,border-color 180ms ease,color 180ms ease,transform 180ms ease,box-shadow 180ms ease}
+.btn .icon{width:16px;height:16px}
+.btn-dark{background:var(--forest);color:#F7FAF2;box-shadow:0 1px 0 rgba(255,255,255,0.12) inset}
+.btn-dark:hover{background:var(--forest-hover);transform:translateY(-1px);box-shadow:0 8px 20px -14px rgba(23,63,51,0.7)}
+.btn-outline{border-color:var(--line-strong);background:rgba(252,253,249,0.5);color:var(--ink)}
+.btn-outline:hover{border-color:#A9B7A2;background:var(--surface);transform:translateY(-1px)}
+.btn-lime{border-color:var(--lime-deep);background:var(--lime);color:var(--ink-strong)}
+.btn-lime:hover{background:#E5F69F;transform:translateY(-1px)}
+.btn-small{min-height:40px;padding:0 15px;border-radius:9px;font-size:13px}
+.text-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:var(--ink);font-size:14px;font-weight:600}
+.text-link .icon{width:16px;height:16px;transition:transform 180ms ease}
+.text-link:hover .icon{transform:translateX(3px)}
+.site-header{position:sticky;z-index:30;top:0;border-bottom:1px solid rgba(200,210,194,0.65);background:rgba(246,247,242,0.9);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.nav-inner{display:flex;align-items:center;gap:30px;min-height:82px}
+.brand{display:inline-flex;align-items:center;gap:10px;flex:none;min-height:44px}
+.brand-mark{width:34px;height:34px;flex:none}
+.brand-name{color:var(--ink-strong);font-size:19px;font-weight:750;letter-spacing:-0.055em;white-space:nowrap}
+.brand-name span{margin-left:2px;font-size:13px;font-weight:650;letter-spacing:-0.02em}
+.brand-sub{margin-left:4px;padding-left:14px;border-left:1px solid var(--line-strong);color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:0.02em;white-space:nowrap}
+.nav-links{display:flex;align-items:center;gap:30px;margin-left:auto}
+.nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;color:var(--ink-soft);font-size:13px;font-weight:500;white-space:nowrap;transition:color 160ms ease}
+.nav-links a::after{content:"";position:absolute;right:0;bottom:7px;left:0;height:1px;background:var(--ink);transform:scaleX(0);transform-origin:right;transition:transform 180ms ease}
+.nav-links a:hover{color:var(--ink)}
+.nav-links a:hover::after{transform:scaleX(1);transform-origin:left}
+.nav-actions{display:flex;align-items:center;gap:16px;flex:none}
+.login-link{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-size:13px;font-weight:550;white-space:nowrap}
+.login-link:hover{color:var(--forest-hover)}
+.hero{position:relative;padding:82px 0 86px}
+.hero::before{content:"";position:absolute;top:0;right:max(40px,calc((100vw - 1240px) / 2));width:1px;height:100%;background:linear-gradient(to bottom,rgba(200,210,194,0.38),rgba(200,210,194,0));pointer-events:none}
+.hero-layout{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,0.97fr);align-items:center;gap:62px}
+.hero-copy{min-width:0;padding-bottom:8px}
+.hero h1{max-width:690px;margin-top:25px;color:var(--ink-strong);font-size:clamp(50px,5.25vw,74px);font-weight:680;letter-spacing:-0.065em;line-height:1.13}
+.title-api{position:relative;display:inline-block;isolation:isolate;padding-right:0.05em;font-family:var(--serif);font-size:1.08em;font-style:italic;font-weight:400;letter-spacing:-0.055em}
+.title-api::after{content:"";position:absolute;z-index:-1;right:-0.04em;bottom:0.08em;left:-0.04em;height:0.19em;border-radius:2px;background:var(--lime);transform:rotate(-1.5deg)}
+.hero-description{max-width:530px;margin-top:28px;color:var(--ink-soft);font-size:16px;line-height:1.95}
+.hero-description br{display:block}
+.hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:33px}
+.hero-notes{display:flex;align-items:center;flex-wrap:wrap;gap:11px 22px;margin-top:27px;color:var(--muted);font-size:11px}
+.hero-notes li{display:inline-flex;align-items:center;gap:7px}
+.hero-notes .icon{width:14px;height:14px;color:#5D7B50;stroke-width:2}
+.hero-visual{position:relative;min-width:0}
+.visual-meta{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px;color:var(--faint);font-size:9px;font-weight:650;letter-spacing:0.13em;text-transform:uppercase}
+.visual-meta span:last-child{letter-spacing:0.04em;text-transform:none}
+.console{position:relative;overflow:hidden;border:1px solid #C9D3C3;border-radius:var(--radius-lg);background:var(--surface);box-shadow:var(--shadow-console)}
+.console-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;padding:0 16px;border-bottom:1px solid var(--line);background:#F2F5ED}
+.console-brand{display:flex;align-items:center;gap:8px;color:var(--ink-soft);font-size:10px;font-weight:650;letter-spacing:0.01em}
+.console-brand-mark{display:grid;width:19px;height:19px;place-items:center;border-radius:5px;background:var(--forest);color:var(--lime)}
+.console-brand-mark svg{width:11px;height:11px}
+.console-env{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #EED2B6;border-radius:999px;background:var(--orange-soft);color:#8B5529;font-size:9px;font-weight:600;white-space:nowrap}
+.console-env::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--orange)}
+.console-grid{display:grid;grid-template-columns:112px minmax(0,1fr);min-width:0}
+.console-sidebar{display:flex;flex-direction:column;min-width:0;padding:16px 9px 13px;border-right:1px solid var(--line);background:#F4F6F0}
+.side-label{padding:0 8px 9px;color:#9AA59C;font-size:8px;font-weight:700;letter-spacing:0.13em}
+.side-nav{display:grid;gap:4px}
+.side-item{position:relative;display:flex;align-items:center;gap:8px;min-height:32px;padding:7px 9px;border:1px solid transparent;border-radius:7px;color:#7B897F;font-size:10px;white-space:nowrap}
+.side-item .icon{width:13px;height:13px;stroke-width:1.7}
+.side-item.active{border-color:#DEE5D8;background:var(--surface);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(23,63,51,0.04)}
+.side-item.active::before{content:"";position:absolute;top:8px;bottom:8px;left:-10px;width:2px;border-radius:2px;background:#9DBD4E}
+.side-workspace{display:flex;align-items:center;gap:7px;margin-top:auto;padding:13px 7px 0;border-top:1px solid var(--line);color:var(--ink-soft);font-size:9px}
+.workspace-avatar{display:grid;width:23px;height:23px;flex:none;place-items:center;border-radius:7px;background:#E3EBD8;color:var(--ink);font-size:9px;font-weight:700}
+.side-workspace span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.console-main{min-width:0;padding:18px}
+.console-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.console-head h3{color:var(--ink);font-size:17px;font-weight:650;letter-spacing:-0.035em;line-height:1.3}
+.console-head p{margin-top:4px;color:var(--faint);font-size:9px}
+.period-select{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--white);color:var(--ink-soft);font-size:9px;white-space:nowrap}
+.period-select .icon{width:11px;height:11px}
+.metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px}
+.metric{min-width:0;padding:10px;border:1px solid #E4E9DE;border-radius:9px;background:#F7F9F3}
+.metric-label{display:block;overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.metric-value{display:block;margin-top:6px;color:var(--ink-strong);font-size:clamp(15px,1.45vw,20px);font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-0.045em;line-height:1.2;white-space:nowrap}
+.metric-note{display:block;margin-top:4px;color:#9AA59C;font-size:8px;line-height:1.3}
+.chart-card{margin-top:9px;padding:12px 12px 10px;border:1px solid #E4E9DE;border-radius:9px;background:var(--white)}
+.chart-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chart-title{color:var(--ink-soft);font-size:10px;font-weight:600}
+.chart-demo{color:#8B987F;font-size:8px}
+.chart-svg{width:100%;height:100px;margin-top:7px;overflow:visible}
+.chart-grid line{stroke:#E8ECE3;stroke-width:1;vector-effect:non-scaling-stroke}
+.chart-area{fill:#E8F0DC;opacity:0.82}
+.chart-line{fill:none;stroke:#31664E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.chart-x{display:flex;justify-content:space-between;gap:4px;margin-top:2px;color:#A0AAA2;font-size:8px}
+.model-mix{margin-top:13px}
+.mix-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--ink-soft);font-size:9px}
+.mix-head span:last-child{color:var(--faint);font-size:8px}
+.mix-bar{display:flex;height:6px;margin-top:8px;overflow:hidden;border-radius:999px;background:#EDF1E7}
+.mix-bar span:nth-child(1){width:46%;background:#315F4B}
+.mix-bar span:nth-child(2){width:34%;background:#CBE373}
+.mix-bar span:nth-child(3){width:20%;background:#E8A05E}
+.mix-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;color:#7E8C82;font-size:8px;font-variant-numeric:tabular-nums}
+.mix-legend span{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
+.mix-legend i{width:5px;height:5px;flex:none;border-radius:50%}
+.mix-legend b{margin-left:auto;color:var(--ink-soft);font-weight:600}
+.console-footnote{margin-top:12px;color:#A0AAA2;font-size:8px;line-height:1.5;text-align:right}
+.providers{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(252,253,249,0.5)}
+.provider-inner{display:flex;align-items:center;gap:42px;min-height:104px;padding-block:22px}
+.provider-label{flex:0 0 205px;color:var(--muted);font-size:11px;line-height:1.7}
+.provider-label strong{display:block;color:var(--ink-soft);font-size:12px;font-weight:600}
+.provider-label span{display:block;margin-top:2px;color:var(--faint);font-size:8px;font-weight:650;letter-spacing:0.14em}
+.provider-list{display:flex;align-items:center;justify-content:space-between;gap:24px;flex:1;min-width:0}
+.provider{display:inline-flex;align-items:center;gap:8px;color:#536A5D;font-size:14px;font-weight:600;letter-spacing:-0.02em;white-space:nowrap}
+.provider-mark{display:grid;width:23px;height:23px;place-items:center;border:1px solid #DCE3D6;border-radius:7px;background:#F2F5ED;color:#496653}
+.provider-mark svg{width:13px;height:13px}
+.features{padding:110px 0 116px}
+.section-head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(280px,0.55fr);align-items:end;gap:76px;margin-bottom:48px}
+.section-head .section-title{margin-top:20px}
+.section-head .section-copy{max-width:410px;padding-bottom:7px}
+.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.feature-card{display:flex;flex-direction:column;min-width:0;min-height:466px;padding:27px 25px 24px;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);transition:transform 200ms ease,border-color 200ms ease,box-shadow 200ms ease}
+.feature-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.feature-index{color:#9BA69D;font-family:var(--serif);font-size:13px;font-style:italic}
+.feature-icon{display:grid;width:38px;height:38px;place-items:center;border:1px solid #DFE6DA;border-radius:10px;background:#F3F6EE;color:var(--ink)}
+.feature-icon .icon{width:18px;height:18px}
+.feature-card h3{margin-top:28px;color:var(--ink-strong);font-size:22px;font-weight:650;letter-spacing:-0.04em;line-height:1.35}
+.feature-card > p{margin-top:11px;color:var(--muted);font-size:13px;line-height:1.85}
+.feature-visual{margin-top:auto;padding-top:28px}
+.mini-caption{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;color:#98A39A;font-size:8px;letter-spacing:0.06em}
+.mini-caption span:last-child{letter-spacing:0}
+.endpoint-card,.route-card,.billing-card{overflow:hidden;border:1px solid #DFE6DA;border-radius:11px;background:#F5F7F0}
+.endpoint-head{display:flex;align-items:center;gap:7px;min-height:34px;padding:8px 12px;border-bottom:1px solid #E2E8DD;color:#8C988F;font-size:8px;letter-spacing:0.08em}
+.endpoint-head i{width:5px;height:5px;border-radius:50%;background:#B7C2B1}
+.endpoint-head i:first-child{background:#DDB184}
+.endpoint-body{padding:13px 12px 14px}
+.endpoint-request{display:flex;align-items:center;gap:8px;min-width:0}
+.method{flex:none;padding:3px 5px;border-radius:4px;background:#DFEDD3;color:#3F653E;font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:0.04em}
+.endpoint-path{min-width:0;overflow:hidden;color:#4D6658;font-family:var(--mono);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.model-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.model-tags span{padding:4px 7px;border:1px solid #E0E6DC;border-radius:5px;background:var(--surface);color:#6F8074;font-size:8px;line-height:1.3}
+.route-card{padding:12px}
+.route-gateway{display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;border-radius:7px;background:var(--forest);color:#F4F8EC;font-size:10px;font-weight:600}
+.route-gateway .icon{width:13px;height:13px;color:var(--lime)}
+.route-list{position:relative;display:grid;gap:6px;margin-top:12px;padding-left:13px}
+.route-list::before{content:"";position:absolute;top:-12px;bottom:13px;left:4px;width:1px;background:#C4D0BD}
+.route-item{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:31px;padding:6px 9px;border:1px solid #E0E6DB;border-radius:6px;background:var(--surface);color:#526A5C;font-size:9px}
+.route-item::before{content:"";position:absolute;top:50%;left:-13px;width:5px;height:5px;border:1px solid #F5F7F0;border-radius:50%;background:#88A16F;transform:translateY(-50%);box-shadow:0 0 0 1px #BCCAB4}
+.route-item em{color:#94A097;font-size:8px;font-style:normal}
+.billing-card{padding:14px}
+.billing-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.billing-label{color:#7F8E83;font-size:9px}
+.billing-amount{display:block;margin-top:5px;color:var(--ink-strong);font-size:21px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-0.045em;line-height:1.2}
+.billing-demo{padding:3px 6px;border-radius:4px;background:#EDF1E6;color:#8B978D;font-size:8px;white-space:nowrap}
+.billing-progress-head{display:flex;justify-content:space-between;gap:10px;margin-top:15px;color:#8B988E;font-size:8px}
+.billing-progress{height:5px;margin-top:7px;overflow:hidden;border-radius:999px;background:#E3E9DE}
+.billing-progress span{display:block;width:62%;height:100%;border-radius:inherit;background:#9DBE50}
+.billing-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid #E0E6DB}
+.billing-meta span{display:block;color:#98A39A;font-size:8px}
+.billing-meta strong{display:block;margin-top:3px;color:#536B5D;font-size:10px;font-weight:600}
+.integration{padding:104px 0 108px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#EDF1E6}
+.integration-layout{display:grid;grid-template-columns:minmax(0,0.76fr) minmax(0,1.24fr);align-items:start;gap:64px}
+.integration-copy .section-title{margin-top:20px}
+.integration-copy > .section-copy{max-width:360px;margin-top:18px}
+.step-list{display:grid;gap:0;margin-top:32px}
+.step-item{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);gap:14px;padding-bottom:25px}
+.step-item:last-child{padding-bottom:0}
+.step-item:not(:last-child)::after{content:"";position:absolute;top:39px;bottom:4px;left:16px;width:1px;background:#C7D2C0}
+.step-number{position:relative;z-index:1;display:grid;width:34px;height:34px;place-items:center;border:1px solid #C8D3C1;border-radius:50%;background:#F5F7F0;color:#5D735F;font-family:var(--mono);font-size:10px;font-weight:650}
+.step-item:first-child .step-number{border-color:var(--forest);background:var(--forest);color:var(--lime)}
+.step-content h3{padding-top:4px;color:var(--ink);font-size:15px;font-weight:650;letter-spacing:-0.025em;line-height:1.4}
+.step-content p{margin-top:6px;color:#6E8073;font-size:12px;line-height:1.8}
+.code-window{min-width:0;overflow:hidden;border:1px solid #C9D3C2;border-radius:15px;background:#FBFCF8;box-shadow:0 26px 65px -48px rgba(23,63,51,0.45)}
+.code-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:50px;padding:0 18px;border-bottom:1px solid var(--line);background:#F4F6F0}
+.code-file{display:flex;align-items:center;gap:8px;color:var(--ink-soft);font-family:var(--mono);font-size:10px}
+.code-file .icon{width:14px;height:14px;color:#7B8E7E}
+.code-demo{padding:4px 8px;border:1px solid #DDE4D8;border-radius:5px;background:rgba(255,255,255,0.55);color:#859187;font-family:var(--sans);font-size:8px;white-space:nowrap}
+.code-content{max-width:100%;margin:0;padding:23px 22px 25px;overflow-x:auto;color:#385846;font-family:var(--mono);font-size:12px;line-height:1.95;tab-size:2}
+.code-content code{font:inherit}
+.code-line{display:block;min-height:1.95em;white-space:pre}
+.code-cmd{color:#173F33;font-weight:700}
+.code-url{color:#376D52}
+.code-flag{color:#98602F}
+.code-string{color:#557548}
+.code-punct{color:#87968A}
+.code-footer{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:13px 18px;border-top:1px solid var(--line);background:#F6F8F2;color:#8B978D;font-size:9px;line-height:1.65}
+.code-footer span:last-child{flex:none;color:#6F8274;font-family:var(--mono);font-size:8px;letter-spacing:0.03em}
+.final-cta{padding:96px 0 74px}
+.cta-panel{position:relative;display:flex;align-items:center;justify-content:space-between;gap:44px;min-width:0;padding:66px 62px;overflow:hidden;border:1px solid #C7DC75;border-radius:20px;background:var(--lime)}
+.cta-content{position:relative;z-index:2;min-width:0;max-width:700px}
+.cta-panel .eyebrow{color:#49633B}
+.cta-panel .eyebrow-dot{background:var(--forest);box-shadow:0 0 0 4px rgba(23,63,51,0.1)}
+.cta-panel h2{max-width:650px;margin-top:19px;color:var(--ink-strong);font-size:clamp(34px,4.1vw,54px);font-weight:660;letter-spacing:-0.06em;line-height:1.17}
+.cta-panel p{max-width:540px;margin-top:17px;color:#4D6540;font-size:14px;line-height:1.85}
+.cta-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;margin-top:29px}
+.cta-panel .text-link{color:var(--ink-strong)}
+.cta-art{position:relative;z-index:1;width:240px;height:240px;flex:0 0 240px}
+.cta-art svg{width:100%;height:100%}
+.site-footer{padding:20px 0 34px}
+.footer-grid{display:grid;grid-template-columns:1.65fr repeat(3,0.55fr);gap:48px;padding:42px 0 44px;border-top:1px solid var(--line)}
+.footer-brand .brand{min-height:38px}
+.footer-brand .brand-mark{width:30px;height:30px}
+.footer-brand p{max-width:310px;margin-top:16px;color:var(--muted);font-size:12px;line-height:1.85}
+.footer-column h3{margin-bottom:14px;color:#8D998F;font-size:9px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase}
+.footer-column ul{display:grid;gap:9px}
+.footer-column a{display:inline-flex;align-items:center;min-height:30px;color:var(--ink-soft);font-size:12px;transition:color 160ms ease}
+.footer-column a:hover{color:var(--ink-strong);text-decoration:underline;text-underline-offset:4px}
+.footer-bottom{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;padding-top:21px;border-top:1px solid var(--line);color:#8B978D;font-size:10px}
+.footer-bottom-links{display:flex;align-items:center;flex-wrap:wrap;gap:18px}
+.footer-bottom a:hover{color:var(--ink)}
+.footer-disclaimer{max-width:920px;margin-top:15px;color:#9AA59C;font-size:10px;line-height:1.8}
+@media (hover:hover){.feature-card:hover{border-color:#B9C7B1;box-shadow:0 20px 45px -36px rgba(23,63,51,0.4);transform:translateY(-4px)}
+}
+@media (max-width:1120px){.brand-sub{display:none}
+.nav-inner{gap:24px}
+.hero-layout{gap:38px}
+.hero h1{font-size:clamp(48px,5.7vw,64px)}
+.hero-description br{display:none}
+.console-grid{grid-template-columns:98px minmax(0,1fr)}
+.console-main{padding:15px}
+.provider-inner{gap:26px}
+.provider-label{flex-basis:180px}
+.provider-list{gap:16px}
+.provider{font-size:13px}
+.section-head{gap:44px}
+.feature-card{padding-inline:21px}
+.integration-layout{gap:42px}
+.cta-panel{padding:58px 48px}
+.cta-art{width:200px;height:200px;flex-basis:200px}
+}
+@media (max-width:960px){.hero{padding:64px 0 70px}
+.hero-layout{grid-template-columns:minmax(0,1fr);gap:48px}
+.hero-copy{max-width:720px}
+.hero h1{max-width:720px;font-size:clamp(52px,8vw,70px)}
+.hero-description{max-width:620px}
+.hero-description br{display:block}
+.hero-visual{width:100%;max-width:680px}
+.hero::before{display:none}
+.provider-inner{flex-direction:column;align-items:flex-start;gap:16px;padding-block:26px}
+.provider-label{flex-basis:auto}
+.provider-label strong,.provider-label span{display:inline}
+.provider-label span{margin-left:10px}
+.provider-list{width:100%}
+.features{padding:82px 0 88px}
+.section-head{grid-template-columns:minmax(0,1fr);gap:22px;margin-bottom:36px}
+.section-head .section-copy{max-width:600px;padding-bottom:0}
+.feature-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+.feature-card{min-height:0;padding:26px}
+.feature-card h3{margin-top:22px}
+.feature-card > p{max-width:600px}
+.feature-visual{max-width:520px;margin-top:26px;padding-top:0}
+.integration{padding:82px 0 86px}
+.integration-layout{grid-template-columns:minmax(0,1fr);gap:38px}
+.integration-copy > .section-copy{max-width:580px}
+.step-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
+.step-item{grid-template-columns:32px minmax(0,1fr);gap:11px;padding-bottom:0}
+.step-item:not(:last-child)::after{display:none}
+.step-number{width:32px;height:32px}
+.code-content{font-size:12px}
+.final-cta{padding:76px 0 60px}
+.cta-panel{padding:50px 42px}
+.cta-art{position:absolute;right:-48px;top:50%;width:220px;height:220px;opacity:0.45;transform:translateY(-50%)}
+.footer-grid{grid-template-columns:1.4fr repeat(3,0.6fr);gap:30px}
+}
+@media (max-width:720px){html{scroll-padding-top:132px}
+.container{width:calc(100% - 40px)}
+.nav-inner{flex-wrap:wrap;gap:0 16px;min-height:0;padding-top:12px}
+.brand{gap:8px}
+.brand-mark{width:31px;height:31px}
+.brand-name{font-size:18px}
+.nav-actions{gap:12px;margin-left:auto}
+.nav-actions .btn-small{min-height:37px;padding:0 13px;font-size:12px}
+.login-link{font-size:12px}
+.nav-links{order:3;width:100%;gap:27px;margin:1px 0 0;padding-bottom:7px}
+.nav-links a{min-height:38px;font-size:12px}
+.nav-links a::after{bottom:2px}
+.hero{padding:48px 0 58px}
+.hero h1{margin-top:21px;font-size:clamp(40px,10.8vw,54px);line-height:1.16}
+.hero-description{margin-top:23px;font-size:14px;line-height:1.9}
+.hero-description br{display:none}
+.hero-actions{margin-top:28px}
+.hero-notes{gap:9px 17px;margin-top:22px;font-size:10px}
+.hero-layout{gap:40px}
+.visual-meta{font-size:8px}
+.console-grid{grid-template-columns:minmax(0,1fr)}
+.console-sidebar{display:none}
+.console-main{padding:15px}
+.console-head h3{font-size:16px}
+.metric{padding:9px}
+.metric-value{font-size:17px}
+.chart-svg{height:92px}
+.provider-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px 12px}
+.provider{font-size:12px}
+.provider-mark{width:21px;height:21px}
+.section-title{font-size:clamp(31px,8.5vw,40px)}
+.section-head .section-title{margin-top:17px}
+.section-copy{font-size:14px}
+.features{padding:70px 0 74px}
+.feature-card{padding:23px 21px;border-radius:14px}
+.feature-card h3{font-size:20px}
+.feature-visual{max-width:none}
+.integration{padding:70px 0 74px}
+.step-list{grid-template-columns:minmax(0,1fr);gap:0}
+.step-item{grid-template-columns:34px minmax(0,1fr);gap:14px;padding-bottom:23px}
+.step-item:not(:last-child)::after{display:block;top:39px;bottom:4px;left:16px}
+.step-number{width:34px;height:34px}
+.code-bar{padding-inline:15px}
+.code-content{padding:19px 16px 21px;font-size:11px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.code-line{min-height:1.9em;white-space:pre-wrap;overflow-wrap:anywhere}
+.code-footer{flex-direction:column;gap:7px;padding:12px 15px}
+.final-cta{padding:64px 0 50px}
+.cta-panel{padding:39px 27px 34px;border-radius:16px}
+.cta-panel h2{margin-top:17px;font-size:clamp(31px,8.4vw,40px)}
+.cta-panel p{font-size:13px}
+.cta-actions{gap:10px 18px;margin-top:25px}
+.cta-art{right:-86px;opacity:0.28}
+.footer-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 18px;padding:34px 0 36px}
+.footer-brand{grid-column:1 / -1}
+.footer-brand p{max-width:440px}
+.footer-bottom{align-items:flex-start;flex-direction:column;gap:9px}
+}
+@media (max-width:420px){.container{width:calc(100% - 36px)}
+.brand-name{font-size:17px}
+.brand-mark{width:29px;height:29px}
+.nav-actions{gap:9px}
+.nav-actions .btn-small{padding-inline:11px}
+.nav-links{gap:24px}
+.hero h1{font-size:40px;letter-spacing:-0.07em}
+.eyebrow{font-size:9px;letter-spacing:0.13em}
+.hero-actions{gap:10px}
+.hero-actions .btn{min-height:46px;padding-inline:16px;font-size:13px}
+.console-main{padding:13px}
+.console-bar{padding-inline:13px}
+.metric-grid{gap:6px}
+.metric{padding:8px 7px}
+.metric-value{font-size:15px}
+.metric-label{font-size:8px}
+.metric-note{font-size:7px}
+.chart-card{padding-inline:10px}
+.mix-legend{gap:5px;font-size:7.5px}
+.provider-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cta-panel{padding-inline:23px}
+.cta-actions .btn{width:100%}
+.cta-panel .text-link{width:100%;justify-content:center}
+.footer-grid{gap:24px 14px}
+.footer-column a{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}
+*,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;scroll-behavior:auto !important}
+.feature-card:hover,.btn:hover,.text-link:hover .icon{transform:none}
+}
+</style>
+</head>
+<body><a class="skip-link" href="#main">跳到主要内容</a><svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15"></path><path d="m13 6 6 6-6 6"></path></symbol><symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"></path><path d="M7 7h10v10"></path></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.2 4L19 7"></path></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"></path></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.2"></rect><rect x="14" y="4" width="6" height="6" rx="1.2"></rect><rect x="4" y="14" width="6" height="6" rx="1.2"></rect><rect x="14" y="14" width="6" height="6" rx="1.2"></rect></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"></circle><path d="m11 12 8-8"></path><path d="m16 7 3 3"></path><path d="m18 5 2 2"></path></symbol><symbol id="i-route" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.2"></circle><circle cx="19" cy="18" r="2.2"></circle><path d="M7.2 6h6.3a3.5 3.5 0 0 1 0 7H10.5a3.5 3.5 0 0 0 0 7h6.3"></path></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 4h12v16l-3-2-3 2-3-2-3 2V4Z"></path><path d="M9 8h6"></path><path d="M9 12h6"></path></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"></path><path d="m3 12 9 5 9-5"></path><path d="m3 16 9 5 9-5"></path></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9"></path><path d="M17 7h3"></path><circle cx="15" cy="7" r="2"></circle><path d="M4 17h3"></path><path d="M11 17h9"></path><circle cx="9" cy="17" r="2"></circle></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4"></path><path d="m16 8 4 4-4 4"></path><path d="m14 4-4 16"></path></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5v-17Z"></path><path d="M5 19a2.5 2.5 0 0 1 2.5-2H19"></path></symbol><symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.8c.7 5.3 3.9 8.5 9.2 9.2-5.3.7-8.5 3.9-9.2 9.2-.7-5.3-3.9-8.5-9.2-9.2 5.3-.7 8.5-3.9 9.2-9.2Z"></path></symbol></svg>
+<header class="site-header">
+<div class="container nav-inner"><a class="brand" href="#top" aria-label="元欣AI 首页"><svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#173F33"></rect><path d="M18 7.5c.75 5.9 4.6 9.75 10.5 10.5-5.9.75-9.75 4.6-10.5 10.5-.75-5.9-4.6-9.75-10.5-10.5C13.4 17.25 17.25 13.4 18 7.5Z" fill="#DDF28B"></path><circle cx="27" cy="8.5" r="2.6" fill="#E89A52"></circle></svg><span class="brand-name">元欣<span>AI</span></span><span class="brand-sub">Sub2API</span></a><nav class="nav-links" aria-label="主导航"><a href="/models">模型广场</a><a href="/docs">文档</a><a href="/status">状态</a></nav><div class="nav-actions"><a class="login-link" href="/login">登录</a><a class="btn btn-dark btn-small" href="/register"> 开始使用 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a></div></div></header>
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-title">
+<div class="container hero-layout"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span>Unified AI Gateway</span><span class="eyebrow-rule" aria-hidden="true"></span><span>01</span></div><h1 id="hero-title"> 把 AI 能力，<br> 装进一个 <span class="title-api">API</span></h1><p class="hero-description"> 从模型接入、账号池调度，到用量统计与订阅计费，<br> 元欣AI 用一套清晰的基础设施，帮助团队把模型能力接入产品，并持续管理每一次调用。 </p><div class="hero-actions"><a class="btn btn-dark" href="/register"> 开始使用 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a><a class="btn btn-outline" href="#quickstart"><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg> 查看接入文档 </a></div><ul class="hero-notes" aria-label="平台能力概要"><li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> 统一模型入口 </li><li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> 灵活账号池调度 </li><li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> 透明用量与配额 </li></ul></div><div class="hero-visual" aria-label="元欣AI 控制台用量概览静态示意"><div class="visual-meta"><span>Console / Overview</span><span>静态界面 · 示意数据</span></div>
+<div class="console"><div class="console-bar"><div class="console-brand"><span class="console-brand-mark" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2.5c.45 3.1 2.4 5.05 5.5 5.5-3.1.45-5.05 2.4-5.5 5.5-.45-3.1-2.4-5.05-5.5-5.5C5.6 7.55 7.55 5.6 8 2.5Z" fill="currentColor"></path></svg></span> 元欣控制台 </div><span class="console-env">演示环境</span></div><div class="console-grid"><aside class="console-sidebar" aria-label="控制台导航示意"><div class="side-label">工作区</div><nav class="side-nav"><span class="side-item active"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg> 概览 </span><span class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg> 密钥 </span><span class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg> 账号池 </span><span class="side-item"><svg class="icon" aria-hidden="true"><use href="#i-receipt"></use></svg> 账单 </span></nav><div class="side-workspace"><span class="workspace-avatar" aria-hidden="true">元</span><span>产品团队</span></div></aside><div class="console-main"><div class="console-head"><div><h3>用量概览</h3><p>请求、费用与模型分布</p></div><span class="period-select"> 近 7 天 <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></div><div class="metric-grid"><div class="metric"><span class="metric-label">请求总量</span><strong class="metric-value">128,460</strong><span class="metric-note">次 · 虚构示意</span></div><div class="metric"><span class="metric-label">预估费用</span><strong class="metric-value">¥1,284.60</strong><span class="metric-note">金额 · 虚构示意</span></div><div class="metric"><span class="metric-label">活跃密钥</span><strong class="metric-value">12</strong><span class="metric-note">个 · 虚构示意</span></div></div><div class="chart-card"><div class="chart-head"><span class="chart-title">请求趋势</span><span class="chart-demo">图表数据均为演示</span></div><svg class="chart-svg" viewBox="0 0 420 116" preserveAspectRatio="none" role="img" aria-label="虚构的近七天请求趋势示意图，不代表真实数据"><g class="chart-grid"><line x1="0" y1="20" x2="420" y2="20"></line><line x1="0" y1="52" x2="420" y2="52"></line><line x1="0" y1="84" x2="420" y2="84"></line><line x1="0" y1="112" x2="420" y2="112"></line></g><path class="chart-area" d="M0 92 C24 86 38 70 60 74 C84 78 96 94 120 82 C144 70 154 48 180 54 C204 60 216 78 240 66 C264 54 276 34 300 40 C324 46 338 62 360 50 C384 38 396 24 420 28 L420 116 L0 116 Z"></path><path class="chart-line" d="M0 92 C24 86 38 70 60 74 C84 78 96 94 120 82 C144 70 154 48 180 54 C204 60 216 78 240 66 C264 54 276 34 300 40 C324 46 338 62 360 50 C384 38 396 24 420 28"></path></svg><div class="chart-x" aria-hidden="true"><span>周一</span><span>周二</span><span>周三</span><span>周四</span><span>周五</span><span>周六</span><span>周日</span></div></div><div class="model-mix"><div class="mix-head"><span>模型调用分布</span><span>比例为虚构示意</span></div><div class="mix-bar" aria-hidden="true"><span></span><span></span><span></span></div><div class="mix-legend"><span><i style="background:#315F4B"></i>Claude <b>46%</b></span><span><i style="background:#CBE373"></i>GPT <b>34%</b></span><span><i style="background:#E8A05E"></i>Gemini <b>20%</b></span></div></div><p class="console-footnote">本界面仅用于设计展示，不对应真实账户或运营数据。</p></div></div></div></div></div></section>
+<section class="providers" aria-labelledby="providers-title">
+<div class="container provider-inner"><div class="provider-label"><strong id="providers-title">一个入口，连接主流模型</strong><span>MODEL PROVIDERS</span></div><div class="provider-list" aria-label="支持的模型提供方，包括 Claude、GPT、Gemini 等"><span class="provider"><span class="provider-mark" aria-hidden="true"><svg class="icon"><use href="#i-spark"></use></svg></span> Claude </span><span class="provider"><span class="provider-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="6.5"></circle><path d="M10 3.5c2 2.1 2.7 4.4 2 6.9-.7 2.4-2.2 4.3-4.6 5.6"></path><path d="M3.8 8c2.8-.4 5.1.4 6.8 2.4 1.6 1.9 2.2 4.2 1.8 6.4"></path></svg></span> GPT </span><span class="provider"><span class="provider-mark" aria-hidden="true"><svg class="icon"><use href="#i-spark"></use></svg></span> Gemini </span><span class="provider"><span class="provider-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 11c2.2-5.2 4.7-5.2 7 0s4.8 5.2 7 0"></path><path d="M3 15c2.2-3.4 4.7-3.4 7 0s4.8 3.4 7 0" opacity=".55"></path></svg></span> DeepSeek </span><span class="provider"><span class="provider-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.5" y="3.5" width="13" height="13" rx="4"></rect><path d="M7 10h6M10 7v6"></path></svg></span> 通义千问 </span></div></div></section>
+<section class="features" id="features" aria-labelledby="features-title">
+<div class="container"><div class="section-head"><div><div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Core capabilities <span class="eyebrow-rule" aria-hidden="true"></span><span>02</span></div><h2 class="section-title" id="features-title">不止模型转发，<br>更是可运营的 AI 基础设施。</h2></div><p class="section-copy"> 将接入、调度和商业化能力放在同一套控制台中。减少重复开发，让团队把更多精力放在产品体验上。 </p></div>
+<div class="feature-grid">
+<article class="feature-card"><div class="feature-top"><span class="feature-index">01 / Access</span><span class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#i-layers"></use></svg></span></div><h3>多模型统一接入</h3><p>通过统一接口连接不同模型，集中管理调用密钥与模型权限，降低适配和维护成本。</p><div class="feature-visual"><div class="mini-caption"><span>ENDPOINT</span><span>接入方式示意</span></div><div class="endpoint-card" aria-hidden="true"><div class="endpoint-head"><i></i><i></i><i></i><span style="margin-left:5px">API REQUEST</span></div><div class="endpoint-body"><div class="endpoint-request"><span class="method">POST</span><span class="endpoint-path">/v1/chat/completions</span></div><div class="model-tags"><span>Claude</span><span>GPT</span><span>Gemini</span><span>更多模型</span></div></div></div></div></article>
+<article class="feature-card"><div class="feature-top"><span class="feature-index">02 / Routing</span><span class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#i-route"></use></svg></span></div><h3>账号池与智能调度</h3><p>按优先级、权重和配额组织账号资源，结合通道状态进行调度与切换，提升管理弹性。</p><div class="feature-visual"><div class="mini-caption"><span>ROUTING POLICY</span><span>调度策略示意</span></div><div class="route-card" aria-hidden="true"><div class="route-gateway"><svg class="icon"><use href="#i-sliders"></use></svg> 统一调度网关 </div><div class="route-list"><div class="route-item"><span>账号池 A</span><em>优先通道</em></div><div class="route-item"><span>账号池 B</span><em>权重分配</em></div><div class="route-item"><span>备用通道</span><em>异常切换</em></div></div></div></div></article>
+<article class="feature-card"><div class="feature-top"><span class="feature-index">03 / Billing</span><span class="feature-icon" aria-hidden="true"><svg class="icon"><use href="#i-receipt"></use></svg></span></div><h3>用量计费与订阅配额</h3><p>记录每次调用的用量与费用，结合订阅、额度和限额策略，让成本与权限都清晰可控。</p><div class="feature-visual"><div class="mini-caption"><span>USAGE &amp; QUOTA</span><span>金额与比例均为示意</span></div><div class="billing-card" aria-hidden="true"><div class="billing-top"><div><span class="billing-label">本期订阅额度</span><strong class="billing-amount">¥2,000.00</strong></div><span class="billing-demo">虚构金额</span></div><div class="billing-progress-head"><span>额度使用进度</span><span>62% · 演示</span></div><div class="billing-progress"><span></span></div><div class="billing-meta"><div><span>计量方式</span><strong>按模型 / Token</strong></div><div><span>配额策略</span><strong>订阅 + 限额</strong></div></div></div></div></article></div></div></section>
+<section class="integration" id="quickstart" aria-labelledby="integration-title">
+<div class="container integration-layout"><div class="integration-copy"><div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Quick start <span class="eyebrow-rule" aria-hidden="true"></span><span>03</span></div><h2 class="section-title" id="integration-title">三步，完成接入。</h2><p class="section-copy">沿用熟悉的 API 请求结构，将模型调用统一到元欣AI 网关。示例中的域名、模型与密钥均为占位内容。</p><ol class="step-list"><li class="step-item"><span class="step-number" aria-hidden="true">01</span><div class="step-content"><h3>创建 API 密钥</h3><p>在控制台生成密钥，并按业务或项目分配独立权限与额度。</p></div></li><li class="step-item"><span class="step-number" aria-hidden="true">02</span><div class="step-content"><h3>替换接口地址</h3><p>将 Base URL 指向你的网关地址，并选择需要调用的模型 ID。</p></div></li><li class="step-item"><span class="step-number" aria-hidden="true">03</span><div class="step-content"><h3>发起首次请求</h3><p>保留现有请求结构，随后在控制台查看调用记录、用量与费用。</p></div></li></ol></div><div class="code-window"><div class="code-bar"><div class="code-file"><svg class="icon" aria-hidden="true"><use href="#i-code"></use></svg> quickstart.sh </div><span class="code-demo">示例代码 · 非真实请求</span></div> <pre class="code-content"><code><span class="code-line"><span class="code-cmd">curl</span> <span class="code-url">https://api.example.com/v1/chat/completions</span> \</span>
+<span class="code-line">  <span class="code-flag">-H</span> <span class="code-string">"Authorization: Bearer $YUANXIN_API_KEY"</span> \</span>
+<span class="code-line">  <span class="code-flag">-H</span> <span class="code-string">"Content-Type: application/json"</span> \</span>
+<span class="code-line">  <span class="code-flag">-d</span> <span class="code-string">'{</span></span>
+<span class="code-line"><span class="code-string">    "model": "your-model-id",</span></span>
+<span class="code-line"><span class="code-string">    "messages": [</span></span>
+<span class="code-line"><span class="code-string">      { "role": "user", "content": "你好，元欣AI" }</span></span>
+<span class="code-line"><span class="code-string">    ]</span></span>
+<span class="code-line"><span class="code-string">  }'</span></span></code></pre><div class="code-footer"><span>请替换示例域名、模型 ID 与密钥；$YUANXIN_API_KEY 仅为环境变量占位符。</span><span>OPENAI-COMPATIBLE STYLE</span></div></div></div></section>
+<section class="final-cta" id="get-started" aria-labelledby="cta-title">
+<div class="container">
+<div class="cta-panel"><div class="cta-content"><div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Start with one API </div><h2 id="cta-title">让模型能力，更快进入你的产品。</h2><p>从第一个密钥开始，统一管理模型接入、账号调度、用量计费与订阅配额。</p><div class="cta-actions"><a class="btn btn-dark" href="/register"> 开始使用 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></a><a class="text-link" href="/docs"> 阅读接入文档 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></a></div></div><div class="cta-art" aria-hidden="true"><svg viewBox="0 0 260 260" fill="none"><circle cx="130" cy="130" r="105" stroke="#173F33" stroke-opacity=".18"></circle><circle cx="130" cy="130" r="76" stroke="#173F33" stroke-opacity=".22"></circle><circle cx="130" cy="130" r="38" stroke="#173F33" stroke-opacity=".2"></circle><path d="M130 42v176M42 130h176M68 68l124 124M192 68 68 192" stroke="#173F33" stroke-opacity=".16"></path><path d="M130 83c4.2 27.2 19.8 42.8 47 47-27.2 4.2-42.8 19.8-47 47-4.2-27.2-19.8-42.8-47-47 27.2-4.2 42.8-19.8 47-47Z" fill="#173F33"></path><circle cx="211" cy="67" r="11" fill="#E89A52"></circle><circle cx="57" cy="194" r="6" fill="#F6F7F2" stroke="#173F33" stroke-opacity=".3"></circle></svg></div></div></div></section></main>
+<footer class="site-footer" id="status">
+<div class="container"><div class="footer-grid"><div class="footer-brand"><a class="brand" href="#top" aria-label="返回元欣AI首页顶部"><svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#173F33"></rect><path d="M18 7.5c.75 5.9 4.6 9.75 10.5 10.5-5.9.75-9.75 4.6-10.5 10.5-.75-5.9-4.6-9.75-10.5-10.5C13.4 17.25 17.25 13.4 18 7.5Z" fill="#DDF28B"></path><circle cx="27" cy="8.5" r="2.6" fill="#E89A52"></circle></svg><span class="brand-name">元欣<span>AI</span></span></a><p>统一 AI 接入、调度与计费平台。为需要管理多模型调用、账号资源和用量成本的团队而设计。</p></div><div class="footer-column"><h3>产品</h3><ul><li><a href="/models">模型广场</a></li><li><a href="#features">核心能力</a></li><li><a href="/status">服务状态</a></li></ul></div><div class="footer-column"><h3>资源</h3><ul><li><a href="/docs">接入文档</a></li><li><a href="#quickstart">快速开始</a></li><li><a href="/docs/api">API 参考</a></li></ul></div><div class="footer-column"><h3>账户</h3><ul><li><a href="/login">登录</a></li><li><a href="/register">创建账户</a></li><li><a href="/console">进入控制台</a></li></ul></div></div><div class="footer-bottom"><span>© 元欣AI / Sub2API · 首页设计概念 B</span><div class="footer-bottom-links"><a href="/privacy">隐私说明</a><a href="/terms">服务条款</a><a href="/status">状态页 ↗</a></div></div><p class="footer-disclaimer"> 本页面为静态设计稿。所有请求量、金额、比例、图表、工作区与账户信息均为虚构示意，不代表真实运营数据、客户数量、服务等级或可用性承诺。 </p></div></footer></body></html> 
