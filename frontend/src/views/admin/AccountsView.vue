@@ -296,6 +296,17 @@
               </div>
             </div>
           </template>
+          <template #cell-pool_mode="{ row }">
+            <span
+              :data-testid="`account-pool-mode-${row.id}`"
+              class="text-sm font-semibold"
+              :class="isPoolMode(row)
+                ? 'text-green-600 dark:text-green-400'
+                : 'text-red-600 dark:text-red-400'"
+            >
+              {{ isPoolMode(row) ? t('common.yes') : t('common.no') }}
+            </span>
+          </template>
           <template #cell-capacity="{ row }">
             <AccountCapacityCell :account="row" />
           </template>
@@ -1865,6 +1876,9 @@ function getAntigravityTierClass(row: any): string {
   }
 }
 
+const isPoolMode = (row: AccountListItem): boolean =>
+  (row.type === 'apikey' || row.type === 'bedrock') && row.credentials?.pool_mode === true
+
 // All available columns
 const allColumns = computed(() => {
   const c = [
@@ -1872,6 +1886,7 @@ const allColumns = computed(() => {
     { key: 'name', label: t('admin.accounts.columns.name'), sortable: true },
     { key: 'id', label: t('admin.accounts.columns.id'), sortable: true },
     { key: 'platform_type', label: t('admin.accounts.columns.platformType'), sortable: false },
+    { key: 'pool_mode', label: t('admin.accounts.poolMode'), sortable: false },
     { key: 'capacity', label: t('admin.accounts.columns.capacity'), sortable: false },
     { key: 'status', label: t('admin.accounts.columns.status'), sortable: true },
     { key: 'schedulable', label: t('admin.accounts.columns.schedulable'), sortable: true },

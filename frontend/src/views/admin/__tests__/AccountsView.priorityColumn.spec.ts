@@ -41,7 +41,7 @@ vi.mock('vue-i18n', async () => {
 })
 
 const DataTableStub = {
-  props: ['columns'],
+  props: ['columns', 'data'],
   emits: ['sort'],
   template: `
     <div data-test="data-table">
@@ -49,6 +49,9 @@ const DataTableStub = {
         {{ column.sortable ? 'sortable' : 'fixed' }}
       </span>
       <button data-test="sort-priority" @click="$emit('sort', 'priority', 'desc')" />
+      <div v-for="row in data" :key="row.id">
+        <slot name="cell-pool_mode" :row="row" :value="row.credentials?.pool_mode" />
+      </div>
     </div>
   `
 }
@@ -121,6 +124,30 @@ describe('admin AccountsView priority column preferences', () => {
       expect.objectContaining({ sort_by: 'priority', sort_order: 'desc' }),
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     )
+  })
+
+  it('shows pool mode with green yes and red no for API-key accounts', async () => {
+    listAccounts.mockResolvedValue({
+      items: [
+        { id: 1, type: 'apikey', credentials: { pool_mode: true } },
+        { id: 2, type: 'apikey', credentials: { pool_mode: false } },
+        { id: 3, type: 'oauth', credentials: { pool_mode: true } }
+      ],
+      total: 3,
+      page: 1,
+      page_size: 20,
+      pages: 1
+    })
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    expect(wrapper.get('[data-testid="account-pool-mode-1"]').text()).toBe('common.yes')
+    expect(wrapper.get('[data-testid="account-pool-mode-1"]').classes()).toContain('text-green-600')
+    expect(wrapper.get('[data-testid="account-pool-mode-2"]').text()).toBe('common.no')
+    expect(wrapper.get('[data-testid="account-pool-mode-2"]').classes()).toContain('text-red-600')
+    expect(wrapper.get('[data-testid="account-pool-mode-3"]').text()).toBe('common.no')
+    expect(wrapper.get('[data-column="pool_mode"]').exists()).toBe(true)
   })
 
   it('preserves an existing preference that explicitly hides priority', async () => {
