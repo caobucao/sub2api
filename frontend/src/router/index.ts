@@ -663,6 +663,18 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/channel-customer-stats',
+    name: 'AdminChannelCustomerStats',
+    component: () => import('@/views/admin/ChannelCustomerStatsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Channel Customer Statistics',
+      titleKey: 'admin.referralStats.title',
+      descriptionKey: 'admin.referralStats.description'
+    }
+  },
+  {
     path: '/admin/affiliates',
     redirect: '/admin/affiliates/invites'
   },
@@ -978,6 +990,7 @@ router.beforeEach(async (to, _from, next) => {
     const restrictedPaths = [
       '/admin/subscriptions',
       '/admin/redeem',
+      '/admin/channel-customer-stats',
       '/subscriptions',
       '/redeem'
     ]

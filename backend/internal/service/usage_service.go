@@ -461,3 +461,60 @@ func (s *UsageService) GetStatsWithFilters(ctx context.Context, filters usagesta
 	}
 	return stats, nil
 }
+
+// ReferralStatsRepository is implemented by the production usage repository.
+// Keeping it separate avoids forcing unrelated test/mock repositories to implement reporting queries.
+type ReferralStatsRepository interface {
+	GetReferralStats(ctx context.Context, filters usagestats.ReferralStatsFilter) (*usagestats.ReferralStatsResponse, error)
+	GetReferralUsers(ctx context.Context, filters usagestats.ReferralStatsFilter) ([]usagestats.ReferralUserStat, error)
+}
+
+func (s *UsageService) referralStatsRepository() (ReferralStatsRepository, error) {
+	repo, ok := s.usageRepo.(ReferralStatsRepository)
+	if !ok {
+		return nil, fmt.Errorf("referral stats repository is not configured")
+	}
+	return repo, nil
+}
+
+func validateReferralStatsRange(filters usagestats.ReferralStatsFilter) error {
+	if filters.StartTime.IsZero() || filters.EndTime.IsZero() {
+		return fmt.Errorf("start_time and end_time are required")
+	}
+	if !filters.EndTime.After(filters.StartTime) {
+		return fmt.Errorf("end_time must be after start_time")
+	}
+	return nil
+}
+
+// GetReferralStats returns channel groups, totals and daily trend for the selected range.
+func (s *UsageService) GetReferralStats(ctx context.Context, filters usagestats.ReferralStatsFilter) (*usagestats.ReferralStatsResponse, error) {
+	if err := validateReferralStatsRange(filters); err != nil {
+		return nil, err
+	}
+	repo, err := s.referralStatsRepository()
+	if err != nil {
+		return nil, err
+	}
+	stats, err := repo.GetReferralStats(ctx, filters)
+	if err != nil {
+		return nil, fmt.Errorf("get referral stats: %w", err)
+	}
+	return stats, nil
+}
+
+// GetReferralUsers returns per-customer usage for one selected channel.
+func (s *UsageService) GetReferralUsers(ctx context.Context, filters usagestats.ReferralStatsFilter) ([]usagestats.ReferralUserStat, error) {
+	if err := validateReferralStatsRange(filters); err != nil {
+		return nil, err
+	}
+	repo, err := s.referralStatsRepository()
+	if err != nil {
+		return nil, err
+	}
+	users, err := repo.GetReferralUsers(ctx, filters)
+	if err != nil {
+		return nil, fmt.Errorf("get referral users: %w", err)
+	}
+	return users, nil
+}

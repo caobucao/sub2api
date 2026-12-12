@@ -207,9 +207,89 @@ export async function cancelCleanupTask(taskId: number): Promise<{ id: number; s
   return data
 }
 
+export interface ReferralStatsParams {
+  start_date: string
+  end_date: string
+  keyword?: string
+  timezone?: string
+}
+
+export interface ReferralStatsTotals {
+  channel_count: number
+  active_users: number
+  requests: number
+  input_tokens: number
+  output_tokens: number
+  cache_tokens: number
+  total_tokens: number
+  total_cost: number
+  actual_cost: number
+  account_cost: number
+}
+
+export interface ReferralChannelStat {
+  note: string
+  unassigned: boolean
+  user_count: number
+  requests: number
+  input_tokens: number
+  output_tokens: number
+  cache_tokens: number
+  total_tokens: number
+  total_cost: number
+  actual_cost: number
+  account_cost: number
+  last_active_at?: string
+}
+
+export interface ReferralDailyStat {
+  date: string
+  requests: number
+  total_tokens: number
+  total_cost: number
+  actual_cost: number
+}
+
+export interface ReferralStatsResponse {
+  totals: ReferralStatsTotals
+  channels: ReferralChannelStat[]
+  ranking: ReferralChannelStat[]
+  trend: ReferralDailyStat[]
+}
+
+export interface ReferralUserStat {
+  user_id: number
+  email: string
+  username: string
+  notes: string
+  requests: number
+  input_tokens: number
+  output_tokens: number
+  cache_tokens: number
+  total_tokens: number
+  total_cost: number
+  actual_cost: number
+  account_cost: number
+  last_active_at?: string
+}
+
+export async function getReferralStats(params: ReferralStatsParams): Promise<ReferralStatsResponse> {
+  const { data } = await apiClient.get<ReferralStatsResponse>('/admin/usage/referral-stats', { params })
+  return data
+}
+
+export async function getReferralUsers(
+  params: ReferralStatsParams & { note?: string; unassigned?: boolean }
+): Promise<ReferralUserStat[]> {
+  const { data } = await apiClient.get<ReferralUserStat[]>('/admin/usage/referral-users', { params })
+  return data
+}
+
 export const adminUsageAPI = {
   list,
   getStats,
+  getReferralStats,
+  getReferralUsers,
   searchUsers,
   searchApiKeys,
   listCleanupTasks,

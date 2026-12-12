@@ -24,6 +24,8 @@ func TestDeriveAuditAction(t *testing.T) {
 		{"POST", "/api/v1/admin/accounts", "admin.accounts.create"},
 		{"DELETE", "/api/v1/admin/backups/:id", "admin.backups.delete"},
 		{"GET", "/api/v1/admin/users/:id/api-keys", "admin.users.api_keys.read"},
+		{"GET", "/api/v1/admin/usage/referral-stats", "admin.usage.referral_stats.read"},
+		{"GET", "/api/v1/admin/usage/referral-users", "admin.usage.referral_users.read"},
 		{"POST", "/api/v1/admin/redeem-codes/batch", "admin.redeem_codes.batch.create"},
 	}
 	for _, tc := range cases {
@@ -31,6 +33,8 @@ func TestDeriveAuditAction(t *testing.T) {
 			t.Fatalf("deriveAuditAction(%q, %q) = %q, want %q", tc.method, tc.path, got, tc.want)
 		}
 	}
+	require.Equal(t, "admin.referral_stats.read", auditSensitiveReads["GET /api/v1/admin/usage/referral-stats"])
+	require.Equal(t, "admin.referral_stats.users.read", auditSensitiveReads["GET /api/v1/admin/usage/referral-users"])
 }
 
 type auditCaptureRepository struct {
