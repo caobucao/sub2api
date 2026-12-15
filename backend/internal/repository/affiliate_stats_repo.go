@@ -326,7 +326,7 @@ func (r *usageLogRepository) GetAffiliateInvitees(ctx context.Context, filters u
 		search := ""
 		if filters.Keyword != "" {
 			profileArgs = append(profileArgs, "%"+escapeReferralLike(filters.Keyword)+"%")
-			search = fmt.Sprintf(` AND (inviter.email ILIKE $1 ESCAPE '\' OR inviter.username ILIKE $1 ESCAPE '\' OR inviter_ua.aff_code ILIKE $1 ESCAPE '\' OR invitee.email ILIKE $1 ESCAPE '\' OR invitee.username ILIKE $1 ESCAPE '\')`)
+			search = ` AND (inviter.email ILIKE $1 ESCAPE '\' OR inviter.username ILIKE $1 ESCAPE '\' OR inviter_ua.aff_code ILIKE $1 ESCAPE '\' OR invitee.email ILIKE $1 ESCAPE '\' OR invitee.username ILIKE $1 ESCAPE '\')`
 		}
 		profileArgs = append(profileArgs, inviterID)
 		query := `SELECT invitee.id, COALESCE(invitee.email,''), COALESCE(invitee.username,''), invitee_ua.created_at
