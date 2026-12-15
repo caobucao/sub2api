@@ -29,6 +29,14 @@ func (r *referralStatsRepoStub) GetReferralUsers(context.Context, usagestats.Ref
 	return []usagestats.ReferralUserStat{}, nil
 }
 
+func (r *referralStatsRepoStub) GetAffiliateStats(context.Context, usagestats.AffiliateStatsFilter) (*usagestats.AffiliateStatsResponse, error) {
+	return &usagestats.AffiliateStatsResponse{Inviters: []usagestats.AffiliateInviterStat{}, Ranking: []usagestats.AffiliateInviterStat{}, Trend: []usagestats.AffiliateDailyStat{}}, nil
+}
+
+func (r *referralStatsRepoStub) GetAffiliateInvitees(context.Context, usagestats.AffiliateStatsFilter, int64) ([]usagestats.AffiliateInviteeStat, error) {
+	return []usagestats.AffiliateInviteeStat{}, nil
+}
+
 func newReferralStatsTestRouter(policy *adminaccess.Policy) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	repo := &referralStatsRepoStub{}
@@ -49,6 +57,13 @@ func newReferralStatsTestRouter(policy *adminaccess.Policy) *gin.Engine {
 		}
 		c.Next()
 	}, handler.ReferralUsers)
+	router.GET("/api/v1/admin/affiliates/stats", func(c *gin.Context) {
+		if policy != nil {
+			principal := &adminaccess.Principal{Policy: *policy}
+			c.Request = c.Request.WithContext(adminaccess.WithPrincipal(c.Request.Context(), principal))
+		}
+		c.Next()
+	}, handler.AffiliateStats)
 	return router
 }
 
@@ -73,6 +88,28 @@ func TestReferralStatsScopedAdminRequiresBothPermissions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			router := newReferralStatsTestRouter(tc.policy)
 			req := httptest.NewRequest(http.MethodGet, "/api/v1/admin/usage/referral-stats?start_date=2026-12-01&end_date=2026-12-12", nil)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			require.Equal(t, tc.wantStatus, rec.Code, rec.Body.String())
+		})
+	}
+}
+
+func TestAffiliateStatsScopedAdminRequiresBothPermissions(t *testing.T) {
+	cases := []struct {
+		name       string
+		policy     *adminaccess.Policy
+		wantStatus int
+	}{
+		{name: "jwt administrator", policy: nil, wantStatus: http.StatusOK},
+		{name: "usage only", policy: referralPolicy("usage.read"), wantStatus: http.StatusForbidden},
+		{name: "users only", policy: referralPolicy("users.read"), wantStatus: http.StatusForbidden},
+		{name: "both permissions", policy: referralPolicy("usage.read", "users.read"), wantStatus: http.StatusOK},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			router := newReferralStatsTestRouter(tc.policy)
+			req := httptest.NewRequest(http.MethodGet, "/api/v1/admin/affiliates/stats?start_date=2026-12-01&end_date=2026-12-12", nil)
 			rec := httptest.NewRecorder()
 			router.ServeHTTP(rec, req)
 			require.Equal(t, tc.wantStatus, rec.Code, rec.Body.String())

@@ -518,3 +518,47 @@ func (s *UsageService) GetReferralUsers(ctx context.Context, filters usagestats.
 	}
 	return users, nil
 }
+
+// AffiliateStatsRepository is optional for the same test-mock compatibility reason.
+type AffiliateStatsRepository interface {
+	GetAffiliateStats(ctx context.Context, filters usagestats.AffiliateStatsFilter) (*usagestats.AffiliateStatsResponse, error)
+	GetAffiliateInvitees(ctx context.Context, filters usagestats.AffiliateStatsFilter, inviterID int64) ([]usagestats.AffiliateInviteeStat, error)
+}
+
+func (s *UsageService) affiliateStatsRepository() (AffiliateStatsRepository, error) {
+	repo, ok := s.usageRepo.(AffiliateStatsRepository)
+	if !ok {
+		return nil, fmt.Errorf("affiliate stats repository is not configured")
+	}
+	return repo, nil
+}
+
+func (s *UsageService) GetAffiliateStats(ctx context.Context, filters usagestats.AffiliateStatsFilter) (*usagestats.AffiliateStatsResponse, error) {
+	if err := validateReferralStatsRange(filters); err != nil {
+		return nil, err
+	}
+	repo, err := s.affiliateStatsRepository()
+	if err != nil {
+		return nil, err
+	}
+	stats, err := repo.GetAffiliateStats(ctx, filters)
+	if err != nil {
+		return nil, fmt.Errorf("get affiliate stats: %w", err)
+	}
+	return stats, nil
+}
+
+func (s *UsageService) GetAffiliateInvitees(ctx context.Context, filters usagestats.AffiliateStatsFilter, inviterID int64) ([]usagestats.AffiliateInviteeStat, error) {
+	if err := validateReferralStatsRange(filters); err != nil {
+		return nil, err
+	}
+	repo, err := s.affiliateStatsRepository()
+	if err != nil {
+		return nil, err
+	}
+	users, err := repo.GetAffiliateInvitees(ctx, filters, inviterID)
+	if err != nil {
+		return nil, fmt.Errorf("get affiliate invitees: %w", err)
+	}
+	return users, nil
+}

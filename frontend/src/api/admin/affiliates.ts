@@ -266,6 +266,93 @@ export async function withdrawUserQuota(
   }
 }
 
+export interface AffiliateStatsParams {
+  start_date: string
+  end_date: string
+  keyword?: string
+  timezone?: string
+}
+
+export interface AffiliateInviterStat {
+  inviter_id: number
+  email: string
+  username: string
+  aff_code: string
+  total_invited: number
+  active_users: number
+  requests: number
+  input_tokens: number
+  output_tokens: number
+  cache_tokens: number
+  total_tokens: number
+  total_cost: number
+  actual_cost: number
+  account_cost: number
+  period_recharge: number
+  period_rebate: number
+  last_active_at?: string
+}
+
+export interface AffiliateDailyStat {
+  date: string
+  requests: number
+  total_tokens: number
+  total_cost: number
+  actual_cost: number
+  rebate: number
+}
+
+export interface AffiliateStatsResponse {
+  totals: {
+    inviter_count: number
+    invited_users: number
+    active_users: number
+    requests: number
+    input_tokens: number
+    output_tokens: number
+    cache_tokens: number
+    total_tokens: number
+    total_cost: number
+    actual_cost: number
+    account_cost: number
+    period_recharge: number
+  period_rebate: number
+  }
+  inviters: AffiliateInviterStat[]
+  ranking: AffiliateInviterStat[]
+  trend: AffiliateDailyStat[]
+}
+
+export interface AffiliateInviteeStat {
+  invitee_id: number
+  email: string
+  username: string
+  invited_at?: string
+  requests: number
+  input_tokens: number
+  output_tokens: number
+  cache_tokens: number
+  total_tokens: number
+  total_cost: number
+  actual_cost: number
+  account_cost: number
+  period_recharge: number
+  period_rebate: number
+  last_active_at?: string
+}
+
+export async function getAffiliateStats(params: AffiliateStatsParams): Promise<AffiliateStatsResponse> {
+  const { data } = await apiClient.get<AffiliateStatsResponse>('/admin/affiliates/stats', { params })
+  return data
+}
+
+export async function getAffiliateInvitees(
+  params: AffiliateStatsParams & { inviter_id?: number },
+): Promise<AffiliateInviteeStat[]> {
+  const { data } = await apiClient.get<AffiliateInviteeStat[]>('/admin/affiliates/stats/users', { params })
+  return data
+}
+
 export const affiliatesAPI = {
   listUsers,
   lookupUsers,
@@ -275,6 +362,8 @@ export const affiliatesAPI = {
   listInviteRecords,
   listRebateRecords,
   listTransferRecords,
+  getAffiliateStats,
+  getAffiliateInvitees,
   getUserOverview,
   withdrawUserQuota,
 }

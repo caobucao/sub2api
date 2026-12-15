@@ -119,6 +119,8 @@ var auditSensitiveReads = map[string]string{
 	"GET /api/v1/admin/users/:id/api-keys":        "admin.users.api_keys.read",
 	"GET /api/v1/admin/usage/referral-stats":      "admin.referral_stats.read",
 	"GET /api/v1/admin/usage/referral-users":      "admin.referral_stats.users.read",
+	"GET /api/v1/admin/affiliates/stats":          "admin.affiliate_stats.read",
+	"GET /api/v1/admin/affiliates/stats/users":    "admin.affiliate_stats.users.read",
 	"GET /api/v1/admin/groups/:id/api-keys":       "admin.groups.api_keys.read",
 	"GET /api/v1/admin/backups/s3-config":         "admin.backups.s3_config.read",
 	"GET /api/v1/admin/data-management/s3/config": "admin.data_management.s3_config.read",

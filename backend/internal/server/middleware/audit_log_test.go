@@ -35,6 +35,8 @@ func TestDeriveAuditAction(t *testing.T) {
 	}
 	require.Equal(t, "admin.referral_stats.read", auditSensitiveReads["GET /api/v1/admin/usage/referral-stats"])
 	require.Equal(t, "admin.referral_stats.users.read", auditSensitiveReads["GET /api/v1/admin/usage/referral-users"])
+	require.Equal(t, "admin.affiliate_stats.read", auditSensitiveReads["GET /api/v1/admin/affiliates/stats"])
+	require.Equal(t, "admin.affiliate_stats.users.read", auditSensitiveReads["GET /api/v1/admin/affiliates/stats/users"])
 }
 
 type auditCaptureRepository struct {

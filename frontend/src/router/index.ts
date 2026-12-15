@@ -679,6 +679,18 @@ const routes: RouteRecordRaw[] = [
     redirect: '/admin/affiliates/invites'
   },
   {
+    path: '/admin/affiliates/stats',
+    name: 'AdminAffiliateStats',
+    component: () => import('@/views/admin/affiliates/AdminAffiliateStatsView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Affiliate Rebate Statistics',
+      titleKey: 'nav.affiliateStats',
+      descriptionKey: 'admin.affiliateStats.description'
+    }
+  },
+  {
     path: '/admin/affiliates/invites',
     name: 'AdminAffiliateInvites',
     component: () => import('@/views/admin/affiliates/AdminAffiliateInvitesView.vue'),
@@ -991,6 +1003,7 @@ router.beforeEach(async (to, _from, next) => {
       '/admin/subscriptions',
       '/admin/redeem',
       '/admin/channel-customer-stats',
+      '/admin/affiliates/stats',
       '/subscriptions',
       '/redeem'
     ]
