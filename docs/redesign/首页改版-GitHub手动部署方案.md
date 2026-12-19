@@ -20,7 +20,7 @@
 - 跳跃点击模型时使用连续划过动画，不直接刷新图片区域
 - GLM 图标已经改为智谱圆点星群样式
 - 当前首页源代码位于 `home-preview/`
-- `home-preview/` 目前尚未纳入 GitHub 仓库
+- `home-preview/` 已整理到 `sub2api/docs/redesign/home-preview-v1/`
 - 本次记录不会写入密钥、服务器密码或 `生图配置.txt`
 
 ## GitHub 与生产版本背景
@@ -189,18 +189,49 @@ GitHub Actions 只运行检查和构建，不包含服务器部署步骤。
 6. 确认 `/home1` 仍然可以访问。
 7. 不执行数据库恢复，除非另行确认。
 
+## 执行记录
+
+### 2026-12-19，已完成第一阶段
+
+- 从 `upgrade/v0.2.30` 创建本地分支 `feature/homepage-redesign-v1`
+- 本地提交为 `a630e945b`
+- 已加入静态首页源码、素材、构建脚本、交互验证脚本和部署方案文档
+- 已加入 `.github/workflows/homepage-preview.yml`
+- GitHub 工作流只构建和上传产物，不包含部署步骤
+- 本地构建和交互验证通过
+- 已人工更新测试页 [https://api.yuanxinai.xyz/testHome](https://api.yuanxinai.xyz/testHome)
+- 远端 Caddy 配置校验通过并保持 active
+- 测试页构建文件 SHA-256 为 `660ffa3872ad51f3a2130e43113068e8b1b2af94ed13eafae5181fee1c609e4a`
+- 本次测试页更新备份了 Caddyfile 和原测试页文件
+- 线上浏览器交互验证通过
+- `/`、`/home`、`/login`、`/model-plaza` 均返回 200
+- 正式首页 `/` 未修改
+
+### GitHub 推送状态
+
+本机 GitHub fetch 已成功。推送 `feature/homepage-redesign-v1` 时，Git Credential Manager 没有提供可用的 GitHub 凭据，因此远程 push 尚未完成。
+
+当前处理方式是保留本地提交，不修改远程已有分支，不强推，也不在文件中记录任何凭据。恢复 GitHub 登录后，继续执行：
+
+```bash
+git push -u origin feature/homepage-redesign-v1
+```
+
+### 测试页验收门槛
+
+测试页已经部署并通过自动化线上检查。正式首页切换仍需用户实际验收视觉和交互效果，并明确确认可以切换正式首页。
+
 ## 当前未执行事项
 
 截至本文件更新时间，以下动作尚未执行：
 
-- 尚未把 `home-preview` 提交到 GitHub
-- 尚未创建首页改版分支
-- 尚未新增 GitHub Actions 首页构建工作流
+- 尚未把 `feature/homepage-redesign-v1` 推送到 GitHub
+- 尚未等待 GitHub Actions 运行结果
 - 尚未修改正式首页 `/`
 - 尚未创建正式首页 `/home1` 备份入口
 - 尚未执行正式生产切换
 
-本次用户请求只要求导出方案，因此当前只创建本文件，没有执行 GitHub 推送或服务器部署。
+当前阶段只完成源码提交和测试页部署，没有执行正式首页切换。
 
 ## 后续恢复上下文时的首要检查
 
@@ -210,3 +241,4 @@ GitHub Actions 只运行检查和构建，不包含服务器部署步骤。
 4. 检查 `home-preview/` 是否已经纳入 GitHub。
 5. 检查 [https://api.yuanxinai.xyz/testHome](https://api.yuanxinai.xyz/testHome) 当前版本。
 6. 未得到用户正式切换确认前，不修改 `/`。
+
