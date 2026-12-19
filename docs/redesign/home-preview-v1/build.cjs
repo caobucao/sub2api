@@ -1,0 +1,15 @@
+const fs=require('node:fs'), path=require('node:path'),crypto=require('node:crypto')
+const contents=(f)=>fs.readFileSync(path.join(__dirname,f),'utf8').trim()
+const data=(file,format='webp')=>'data:image/'+format+';base64,'+fs.readFileSync(path.join(__dirname,'public',file+'.'+format)).toString('base64')
+const models=require('./models.cjs')
+const catalog=models.map(({id,name,zh,en})=>[id,name,zh,en])
+const portraits=Object.fromEntries(models.map(({id})=>[id,data('portraits/'+id)]))
+const css=contents('page.css').replace('@sky',data('sky')).replace('@orbits',data('orbits')).replace(/\r\n/g,'\n')
+const js=contents('app.js').replace('/* PORTRAITS */',()=>JSON.stringify(portraits)).replace('/* CATALOG */',()=>JSON.stringify(catalog)).replace(/\r\n/g,'\n')
+const icons=contents('public/icons.svg').replace('<svg ','<svg width="0" height="0" aria-hidden="true" class="svg-lib" ')
+const digest=s=>"'sha256-"+crypto.createHash('sha256').update(s).digest('base64')+"'"
+const policy="default-src 'none'; script-src "+digest(js)+"; style-src "+digest(css)+"; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'"
+const html=contents('index.html').replace('@logo',data('logo-aurora-app','png')).replace('@favicon',data('favicon','png'))
+ .replace('<!--CSS-->',()=>'<style>'+css+'</style>').replace('<!--JS-->',()=>'<script>'+js+'</script>').replace('<!--SYMBOLS-->',()=>icons).replace('@policy',policy)
+fs.writeFileSync(path.join(__dirname,'testHome.html'),html)
+console.log('testHome.html',Buffer.byteLength(html),'bytes')

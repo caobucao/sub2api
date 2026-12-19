@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#0b1023">
+<meta http-equiv="Content-Security-Policy" content="@policy">
+<title>元欣 AI · 星穹回廊</title>
+<link rel="icon" type="image/png" sizes="48x48" href="@favicon">
+<!--CSS-->
+</head>
+<body>
+<!--SYMBOLS-->
+<svg class="svg-lib" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol viewBox="0 0 24 24" id="arrow"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+<symbol viewBox="0 0 24 24" id="ne"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+<symbol viewBox="0 0 24 24" id="book"><path d="M12 6C9 3 4 4 2 4.5v15C6 18 9 18 12 20c3-2 6-2 10-.5v-15C17 3 15 4 12 6v14"/></symbol>
+<symbol viewBox="0 0 24 24" id="world"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-6 5-6 15 0 20 6-5 6-15 0-20Z"/></symbol>
+<symbol viewBox="0 0 24 24" id="down"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="close"><path d="M5 5 19 19M19 5 5 19"/></symbol>
+<symbol viewBox="0 0 24 24" id="menu"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+</svg>
+<div id="page">
+<header><div class="bar">
+<a class="wordmark" href="#page" aria-label="元欣 AI"><img src="@logo" width="44" height="44" alt="">元欣 <b>AI</b></a>
+<nav id="mainnav" aria-label="导航">
+<a href="#page" aria-current="page" data-t="home">首页</a>
+<a href="/model-plaza" data-t="models">模型广场</a>
+<button class="docs" data-t="docs">接入文档</button>
+<a href="/key-usage" data-t="usage">用量查询</a>
+</nav>
+<div class="actions">
+<div class="locale"><button id="language" aria-expanded="false" aria-controls="languages"><svg class="ic"><use href="#world"/></svg><span>简体中文</span><svg class="ic"><use href="#down"/></svg></button>
+<div id="languages" hidden><button lang="zh" data-lang="zh">简体中文</button><button lang="en" data-lang="en">English</button></div></div>
+<a class="login" href="/login"><span data-t="login">登录控制台</span><svg class="ic"><use href="#ne"/></svg></a>
+<button id="toggle" aria-controls="mainnav" aria-expanded="false" aria-label="菜单"><svg class="ic"><use href="#menu"/></svg></button>
+</div></div></header>
+<main>
+<div class="hero"><section class="intro">
+<div class="eyebrow"><i></i>YUANXIN AI GATEWAY</div>
+<h1><span data-t="title">一套 API</span><strong data-t="title2">连接多种模型</strong></h1>
+<p id="summary">用同一个接口调用 GPT、Claude、和Gemini等，<br>在控制台统一管理密钥、用量与费用。</p>
+<div class="buttons">
+<a class="btn prime" href="/register"><span data-t="start">开始接入</span><svg class="ic"><use href="#arrow"/></svg></a>
+<button class="btn docs"><svg class="ic"><use href="#book"/></svg><span data-t="read">查看文档</span></button>
+</div>
+</section>
+<section id="arch" aria-label="模型回廊" aria-roledescription="轮播">
+<div class="ring"></div><div class="glints" aria-hidden="true"></div>
+<div id="doors"></div>
+<p class="sr" aria-live="polite" id="announcement"></p>
+</section></div>
+</main>
+<footer><div class="strip"><a class="browse" href="/model-plaza" data-t="models">模型广场</a>
+<div id="choices" role="group" aria-label="选择模型"></div>
+<button id="all"><span data-t="all">查看全部</span><svg class="ic"><use href="#arrow"/></svg></button>
+</div></footer>
+</div>
+<dialog id="popup" aria-labelledby="popTitle"><div class="surface">
+<button class="dismiss" aria-label="关闭" autofocus><svg class="ic"><use href="#close"/></svg></button>
+<div id="panel"></div></div></dialog>
+<!--JS-->
+</body></html>

@@ -1,0 +1,53 @@
+name: Homepage Preview Build
+
+on:
+  push:
+    branches:
+      - feature/homepage-redesign-v1
+    paths:
+      - 'docs/redesign/home-preview-v1/**'
+      - '.github/workflows/homepage-preview.yml'
+  pull_request:
+    paths:
+      - 'docs/redesign/home-preview-v1/**'
+      - '.github/workflows/homepage-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs/redesign/home-preview-v1
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - name: Build static preview
+        run: node build.cjs
+
+      - name: Check generated preview
+        run: |
+          test -s testHome.html
+          grep -q '元欣 AI' testHome.html
+          grep -q 'GPT' testHome.html
+          grep -q 'MiniMax' testHome.html
+          sha256sum testHome.html | tee testHome.html.sha256
+
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: homepage-preview-${{ github.sha }}
+          path: |
+            docs/redesign/home-preview-v1/testHome.html
+            docs/redesign/home-preview-v1/testHome.html.sha256
+          if-no-files-found: error
+          retention-days: 14
