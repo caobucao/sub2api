@@ -199,7 +199,7 @@ export default {
       "category": "Reports"
     },
     "users_dread": {
-      "label": "Read all user profiles (including contact details)",
+      "label": "Read all user profiles (including contact details). Channel and referral customer statistics also require usage.read.",
       "category": "Users"
     },
     "users_dbalance_dread": {
@@ -223,7 +223,7 @@ export default {
       "category": "Groups"
     },
     "usage_dread": {
-      "label": "Read site-wide usage details and user usage",
+      "label": "Read site-wide usage details and user usage. Channel and referral customer statistics also require users.read.",
       "category": "Reports"
     },
     "payment_dread": {

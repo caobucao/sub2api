@@ -199,7 +199,7 @@ export default {
       "category": "报表"
     },
     "users_dread": {
-      "label": "读取全站用户资料（含联系方式）",
+      "label": "读取全站用户资料（含联系方式）；渠道/返利客户统计还需 usage.read",
       "category": "用户"
     },
     "users_dbalance_dread": {
@@ -223,7 +223,7 @@ export default {
       "category": "分组"
     },
     "usage_dread": {
-      "label": "读取全站用量明细及用户用量",
+      "label": "读取全站用量明细及用户用量；渠道/返利客户统计还需 users.read",
       "category": "报表"
     },
     "payment_dread": {
