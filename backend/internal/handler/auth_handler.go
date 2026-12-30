@@ -236,16 +236,28 @@ func (h *AuthHandler) SendVerifyCode(c *gin.Context) {
 // Login handles user login
 // POST /api/v1/auth/login
 func (h *AuthHandler) Login(c *gin.Context) {
+	h.login(c, true)
+}
+
+// LoginWithoutCaptcha handles desktop-client login without captcha verification.
+// POST /api/v1/auth/loginWithoutCaptcha
+func (h *AuthHandler) LoginWithoutCaptcha(c *gin.Context) {
+	h.login(c, false)
+}
+
+func (h *AuthHandler) login(c *gin.Context, verifyCaptcha bool) {
 	var req LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "Invalid request: "+err.Error())
 		return
 	}
 
-	proof := captchaProof(req.TurnstileToken, req.TencentCaptchaTicket, req.TencentCaptchaRandstr)
-	if err := h.authService.VerifyCaptcha(c.Request.Context(), proof, ip.GetClientIP(c)); err != nil {
-		response.ErrorFrom(c, err)
-		return
+	if verifyCaptcha {
+		proof := captchaProof(req.TurnstileToken, req.TencentCaptchaTicket, req.TencentCaptchaRandstr)
+		if err := h.authService.VerifyCaptcha(c.Request.Context(), proof, ip.GetClientIP(c)); err != nil {
+			response.ErrorFrom(c, err)
+			return
+		}
 	}
 
 	token, user, err := h.authService.Login(c.Request.Context(), req.Email, req.Password)
