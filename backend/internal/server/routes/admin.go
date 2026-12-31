@@ -72,6 +72,10 @@ func RegisterAdminRoutes(
 		// 卡密管理
 		registerRedeemCodeRoutes(admin, h)
 
+		if h.Admin.Lottery != nil {
+			registerLotteryAdminRoutes(admin.Group("/lotteries", lotteryNoStore), h)
+		}
+
 		// 优惠码管理
 		registerPromoCodeRoutes(admin, h)
 
@@ -557,6 +561,18 @@ func registerRedeemCodeRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
 		codes.POST("/batch-update", h.Admin.Redeem.BatchUpdate)
 		codes.POST("/:id/expire", h.Admin.Redeem.Expire)
 	}
+}
+
+func registerLotteryAdminRoutes(lotteries *gin.RouterGroup, h *handler.Handlers) {
+	lottery := h.Admin.Lottery
+	lotteries.GET("", lottery.ListActivities)
+	lotteries.POST("", lottery.CreateActivity)
+	lotteries.GET("/:id", lottery.GetActivity)
+	lotteries.PUT("/:id", lottery.UpdateActivity)
+	lotteries.PUT("/:id/status", lottery.SetActivityStatus)
+	lotteries.GET("/:id/draws", lottery.ListDraws)
+	lotteries.POST("/:id/prizes", lottery.CreatePrize)
+	lotteries.PUT("/:id/prizes/:prize_id", lottery.UpdatePrize)
 }
 
 func registerPromoCodeRoutes(admin *gin.RouterGroup, h *handler.Handlers) {

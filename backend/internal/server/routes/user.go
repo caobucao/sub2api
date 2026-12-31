@@ -133,6 +133,13 @@ func RegisterUserRoutes(
 			redeem.GET("/history", h.Redeem.GetHistory)
 		}
 
+		if h.Lottery != nil {
+			lottery := authenticated.Group("/lotteries/:slug", lotteryNoStore)
+			lottery.GET("", h.Lottery.State)
+			lottery.POST("/draw", h.Lottery.Draw)
+			lottery.GET("/draws", h.Lottery.History)
+		}
+
 		// 用户订阅
 		subscriptions := authenticated.Group("/subscriptions")
 		{
@@ -162,4 +169,9 @@ func RegisterUserRoutes(
 			monitorV2.GET("/users", h.ChannelMonitorV2.Users)
 		}
 	}
+}
+
+func lotteryNoStore(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	c.Next()
 }
