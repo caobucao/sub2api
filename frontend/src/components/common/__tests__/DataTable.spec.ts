@@ -47,6 +47,20 @@ describe('DataTable', () => {
     localStorage.clear()
   })
 
+  it('applies an optional minimum width to the desktop table', async () => {
+    const wrapper = mount(DataTable, {
+      props: {
+        columns: [{ key: 'name', label: 'Name' }],
+        data: [{ id: 1, name: 'Example' }],
+        minTableWidth: '1360px'
+      }
+    })
+
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.get('.table-wrapper table').element.style.minWidth).toBe('1360px')
+  })
+
   it('renders paired sort arrows and highlights the active direction', async () => {
     const wrapper = mount(DataTable, {
       props: {

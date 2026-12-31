@@ -99,7 +99,10 @@
       'is-scrollable': isScrollable
     }"
   >
-    <table class="w-full min-w-max divide-y divide-gray-200 dark:divide-dark-700">
+    <table
+      class="w-full min-w-max divide-y divide-gray-200 dark:divide-dark-700"
+      :style="minTableWidth ? { minWidth: minTableWidth } : undefined"
+    >
       <thead class="table-header bg-gray-50 dark:bg-dark-800">
         <tr>
           <th
@@ -433,6 +436,8 @@ interface Props {
   columns: Column[]
   data: any[]
   loading?: boolean
+  /** Minimum table width for pages that need a horizontal scroll area. */
+  minTableWidth?: string
   stickyFirstColumn?: boolean
   stickyActionsColumn?: boolean
   expandableActions?: boolean

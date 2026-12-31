@@ -4,11 +4,12 @@
       <template #filters>
         <div class="flex flex-wrap items-center gap-3">
           <!-- Left: Search + Filters -->
-          <div class="flex-1 sm:max-w-64">
+          <div class="w-full sm:max-w-64">
             <input
               v-model="searchQuery"
               type="text"
               :placeholder="t('admin.redeem.searchCodes')"
+              :aria-label="t('admin.redeem.searchCodes')"
               class="input"
               @input="handleSearch"
             />
@@ -59,6 +60,7 @@
         <DataTable
           :columns="columns"
           :data="codes"
+          min-table-width="1360px"
           :loading="loading"
           :server-side-sort="true"
           default-sort-key="id"
@@ -111,6 +113,17 @@
                 </svg>
               </button>
             </div>
+          </template>
+
+          <template #cell-notes="{ value }">
+            <span
+              v-if="value?.trim()"
+              :title="value"
+              class="block whitespace-pre-wrap text-sm text-gray-600 dark:text-gray-300 md:max-w-48 md:truncate"
+            >
+              {{ value }}
+            </span>
+            <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
           </template>
 
           <template #cell-type="{ value }">
@@ -730,6 +743,7 @@ const downloadGeneratedCodes = () => {
 const columns = computed<Column[]>(() => [
   { key: 'select', label: '' },
   { key: 'code', label: t('admin.redeem.columns.code') },
+  { key: 'notes', label: t('admin.redeem.columns.notes') },
   { key: 'type', label: t('admin.redeem.columns.type'), sortable: true },
   { key: 'value', label: t('admin.redeem.columns.value'), sortable: true },
   { key: 'status', label: t('admin.redeem.columns.status'), sortable: true },

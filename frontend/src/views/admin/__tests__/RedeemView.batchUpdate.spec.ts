@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 
 import RedeemView from '../RedeemView.vue'
+
+enableAutoUnmount(afterEach)
 
 const { listRedeemCodes, batchUpdateRedeemCodes, getAllGroups, showSuccess, showError, showInfo } =
   vi.hoisted(() => ({
@@ -54,7 +56,7 @@ vi.mock('vue-i18n', async () => {
 })
 
 const DataTableStub = {
-  props: ['columns', 'data'],
+  props: ['columns', 'data', 'minTableWidth'],
   template: `
     <table>
       <thead>
@@ -66,7 +68,7 @@ const DataTableStub = {
       </thead>
       <tbody>
         <tr v-for="row in data" :key="row.id">
-          <td v-for="column in columns" :key="column.key">
+          <td v-for="column in columns" :key="column.key" :data-field="column.key">
             <slot :name="'cell-' + column.key" :row="row" :value="row[column.key]">
               {{ row[column.key] }}
             </slot>
@@ -99,7 +101,29 @@ const SelectStub = {
   `
 }
 
-describe('admin RedeemView batch update', () => {
+function mountRedeemView() {
+  return mount(RedeemView, {
+    attachTo: document.body,
+    global: {
+      stubs: {
+        AppLayout: { template: '<div><slot /></div>' },
+        TablePageLayout: {
+          template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>'
+        },
+        DataTable: DataTableStub,
+        Pagination: true,
+        ConfirmDialog: true,
+        Select: SelectStub,
+        GroupBadge: true,
+        GroupOptionItem: true,
+        Icon: true,
+        Teleport: true
+      }
+    }
+  })
+}
+
+describe('admin RedeemView', () => {
   beforeEach(() => {
     localStorage.clear()
     document.body.innerHTML = ''
@@ -116,6 +140,7 @@ describe('admin RedeemView batch update', () => {
         {
           id: 1,
           code: 'CODE-1',
+          notes: 'maintenance note',
           type: 'balance',
           value: 10,
           status: 'unused',
@@ -127,6 +152,7 @@ describe('admin RedeemView batch update', () => {
         {
           id: 2,
           code: 'CODE-2',
+          notes: '',
           type: 'balance',
           value: 20,
           status: 'unused',
@@ -145,27 +171,41 @@ describe('admin RedeemView batch update', () => {
     getAllGroups.mockResolvedValue([])
   })
 
-  it('submits only checked fields for selected redeem codes', async () => {
-    const wrapper = mount(RedeemView, {
-      attachTo: document.body,
-      global: {
-        stubs: {
-          AppLayout: { template: '<div><slot /></div>' },
-          TablePageLayout: {
-            template: '<div><slot name="filters" /><slot name="table" /><slot name="pagination" /></div>'
-          },
-          DataTable: DataTableStub,
-          Pagination: true,
-          ConfirmDialog: true,
-          Select: SelectStub,
-          GroupBadge: true,
-          GroupOptionItem: true,
-          Icon: true,
-          Teleport: true
-        }
-      }
-    })
+  it('shows notes for each redeem code and a placeholder for empty notes', async () => {
+    const wrapper = mountRedeemView()
+    await flushPromises()
 
+    expect(wrapper.findComponent(DataTableStub).props('minTableWidth')).toBe('1360px')
+    expect(wrapper.get('thead').text()).toContain('admin.redeem.columns.notes')
+    const cells = wrapper.findAll('td[data-field="notes"]')
+    expect(cells.map((cell) => cell.text())).toEqual(['maintenance note', '-'])
+    expect(cells[0].get('span').attributes('title')).toBe('maintenance note')
+  })
+
+  it('uses the existing search input for redeem code notes', async () => {
+    const wrapper = mountRedeemView()
+    await flushPromises()
+
+    vi.useFakeTimers()
+    try {
+      await wrapper.get('[aria-label="admin.redeem.searchCodes"]').setValue('maintenance note')
+      await vi.advanceTimersByTimeAsync(300)
+
+      const searchInput = wrapper.get('[aria-label="admin.redeem.searchCodes"]')
+      expect(searchInput.element.parentElement?.classList.contains('w-full')).toBe(true)
+      expect(listRedeemCodes).toHaveBeenLastCalledWith(
+        1,
+        expect.any(Number),
+        expect.objectContaining({ search: 'maintenance note' }),
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('submits only checked fields for selected redeem codes', async () => {
+    const wrapper = mountRedeemView()
     await flushPromises()
     await wrapper.findAll('[data-test="select-code"]')[0].setValue(true)
     await wrapper.get('[data-test="batch-update-open"]').trigger('click')

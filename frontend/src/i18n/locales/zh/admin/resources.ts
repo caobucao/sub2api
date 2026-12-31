@@ -246,6 +246,7 @@ export default {
       generateCodes: '生成兑换码',
       columns: {
         code: '兑换码',
+        notes: '备注',
         type: '类型',
         value: '面值',
         status: '状态',
@@ -274,7 +275,7 @@ export default {
       allStatus: '全部状态',
       unused: '未使用',
       used: '已使用',
-      searchCodes: '搜索兑换码或邮箱...',
+      searchCodes: '搜索兑换码、邮箱或备注...',
       exportCsv: '导出 CSV',
       batchUpdate: '批量修改',
       batchUpdateTitle: '批量修改兑换码',

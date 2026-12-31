@@ -198,6 +198,38 @@ func (s *RedeemCodeRepoSuite) TestListWithFilters_Search() {
 	s.Require().Contains(codes[0].Code, "ALPHA")
 }
 
+func (s *RedeemCodeRepoSuite) TestListWithFilters_SearchNotes() {
+	const noteQuery = "redeem-notes-search-unique-marker"
+	const notes = "maintenance REDEEM-NOTES-SEARCH-UNIQUE-MARKER west wing"
+	s.Require().NoError(s.repo.Create(s.ctx, &service.RedeemCode{
+		Code:   "NOTES-MATCH-CODE",
+		Type:   service.RedeemTypeBalance,
+		Value:  0,
+		Status: service.StatusUnused,
+		Notes:  notes,
+	}))
+	s.Require().NoError(s.repo.Create(s.ctx, &service.RedeemCode{
+		Code:   "NOTES-NONMATCH-CODE",
+		Type:   service.RedeemTypeBalance,
+		Value:  0,
+		Status: service.StatusUnused,
+		Notes:  "routine service east wing",
+	}))
+
+	codes, page, err := s.repo.ListWithFilters(
+		s.ctx,
+		pagination.PaginationParams{Page: 1, PageSize: 10},
+		"",
+		"",
+		noteQuery,
+	)
+	s.Require().NoError(err)
+	s.Require().Equal(int64(1), page.Total)
+	s.Require().Len(codes, 1)
+	s.Require().Equal("NOTES-MATCH-CODE", codes[0].Code)
+	s.Require().Equal(notes, codes[0].Notes)
+}
+
 func (s *RedeemCodeRepoSuite) TestListWithFilters_GroupPreload() {
 	group := s.createGroup(uniqueTestValue(s.T(), "g-preload"))
 	_, err := s.client.RedeemCode.Create().
