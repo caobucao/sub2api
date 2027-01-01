@@ -865,6 +865,10 @@ func createLotteryTestCode(t *testing.T, kind string, value float64) *service.Re
 	code, err := service.GenerateRedeemCode()
 	require.NoError(t, err)
 	item := &service.RedeemCode{Code: code, Type: kind, Value: value, Status: service.StatusUnused}
-	require.NoError(t, NewRedeemCodeRepository(integrationEntClient).Create(t.Context(), item))
+	repo := NewRedeemCodeRepository(integrationEntClient)
+	require.NoError(t, repo.Create(t.Context(), item))
+	t.Cleanup(func() {
+		require.NoError(t, repo.Delete(context.Background(), item.ID))
+	})
 	return item
 }
