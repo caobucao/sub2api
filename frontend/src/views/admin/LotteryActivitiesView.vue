@@ -110,9 +110,10 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useTimestamp } from '@vueuse/core'
+import { useEventBus, useTimestamp } from '@vueuse/core'
 import { adminAPI } from '@/api/admin'
 import type { LotteryActivity } from '@/api/admin/lottery'
+import { lotteryEntryChanged } from '@/api/lottery'
 import LotteryActivityDialog from '@/components/admin/lottery/LotteryActivityDialog.vue'
 import { formatLotteryAmount, lotteryActivityState, lotteryStatusBadge } from '@/components/admin/lottery/display'
 import DataTable from '@/components/common/DataTable.vue'
@@ -130,6 +131,7 @@ const { t } = useI18n()
 const router = useRouter()
 const appStore = useAppStore()
 const now = useTimestamp({ interval: 30_000 })
+const lotteryEntryEvents = useEventBus(lotteryEntryChanged)
 
 const columns = computed(() => [
   { key: 'name', label: t('admin.lottery.columns.name') },
@@ -175,6 +177,7 @@ function openEditor(activity?: LotteryActivity) {
 function handleSaved(activity: LotteryActivity) {
   showEditor.value = false
   if (editingActivity.value) {
+    lotteryEntryEvents.emit()
     appStore.showSuccess(t('admin.lottery.updateSuccess'))
     void loadActivities()
   } else {

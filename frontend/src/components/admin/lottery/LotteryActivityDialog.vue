@@ -26,6 +26,19 @@
           <p v-if="!rulesLocked" class="input-hint">{{ t('admin.lottery.form.activitySlugInvalid') }}</p>
         </div>
         <div>
+          <label for="lottery-activity-url" class="input-label">{{ t('admin.lottery.form.activityUrl') }}</label>
+          <input
+            id="lottery-activity-url"
+            v-model.trim="form.activity_url"
+            class="input"
+            inputmode="url"
+            autocomplete="off"
+            maxlength="2048"
+            placeholder="/newyear-2027/recap.html"
+          />
+          <p class="input-hint">{{ t('admin.lottery.form.activityUrlHint') }}</p>
+        </div>
+        <div>
           <label for="lottery-description" class="input-label">{{ t('admin.lottery.form.description') }}</label>
           <textarea id="lottery-description" v-model.trim="form.description" class="input" rows="3" maxlength="10000" />
         </div>
@@ -123,6 +136,7 @@ const initialEndsAt = activity ? formatDateTimeLocalInput(Date.parse(activity.en
 const form = reactive({
   name: activity?.name ?? '',
   slug: activity?.slug ?? '',
+  activity_url: activity?.activity_url ?? '',
   description: activity?.description ?? '',
   starts_at: initialStartsAt,
   ends_at: initialEndsAt,

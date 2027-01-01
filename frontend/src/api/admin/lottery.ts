@@ -13,6 +13,7 @@ export interface LotteryActivity {
   id: number
   slug: string
   name: string
+  activity_url: string
   description: string
   status: LotteryActivityStatus
   starts_at: string
@@ -60,6 +61,7 @@ export interface LotteryDrawRecord {
 export interface LotteryActivityRequest {
   slug: string
   name: string
+  activity_url?: string
   description: string
   starts_at: string
   ends_at: string

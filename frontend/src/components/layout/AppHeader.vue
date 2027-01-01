@@ -2,7 +2,7 @@
   <header class="glass sticky top-0 z-30 border-b border-gray-200/50 dark:border-dark-700/50">
     <div class="flex h-16 items-center justify-between gap-2 px-2 sm:px-4 md:px-6">
       <!-- Left: Mobile Menu Toggle + Page Title -->
-      <div class="flex shrink-0 items-center gap-2 sm:gap-4">
+      <div class="flex min-w-0 items-center gap-2 sm:gap-4">
         <button
           @click="toggleMobileSidebar"
           class="btn-ghost btn-icon lg:hidden"
@@ -11,11 +11,11 @@
           <Icon name="menu" size="md" />
         </button>
 
-        <div class="hidden lg:block">
-          <h1 class="text-lg font-semibold text-gray-900 dark:text-white">
+        <div class="hidden min-w-0 lg:block">
+          <h1 class="truncate text-lg font-semibold text-gray-900 dark:text-white">
             {{ pageTitle }}
           </h1>
-          <p v-if="pageDescription" class="text-xs text-gray-500 dark:text-dark-400">
+          <p v-if="pageDescription" class="truncate text-xs text-gray-500 dark:text-dark-400">
             {{ pageDescription }}
           </p>
         </div>
@@ -23,6 +23,18 @@
 
       <!-- Right: Announcements + Docs + Language + Subscriptions + Balance + User Dropdown -->
       <div class="flex min-w-0 items-center gap-1 sm:gap-3">
+        <a
+          v-if="user && lotteryEntry"
+          :href="lotteryEntry.href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lottery-link"
+          :title="lotteryEntry.name"
+        >
+          <Icon name="sparkles" size="sm" class="lottery-link-icon" aria-hidden="true" />
+          <span class="truncate">{{ lotteryEntry.name }}</span>
+        </a>
+
         <!-- Announcement Bell -->
         <AnnouncementBell v-if="user" />
 
@@ -252,9 +264,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useDocumentVisibility, useEventBus, useEventListener, useIntervalFn } from '@vueuse/core'
+import { getCurrentLotteryEntry, lotteryEntryChanged, type LotteryEntry } from '@/api/lottery'
 import { useAppStore, useAuthStore, useOnboardingStore } from '@/stores'
 import { useAdminSettingsStore } from '@/stores/adminSettings'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
@@ -275,6 +289,9 @@ const adminSettingsStore = useAdminSettingsStore()
 const onboardingStore = useOnboardingStore()
 
 const user = computed(() => authStore.user)
+const lotteryEntry = ref<LotteryEntry & { href: string }>()
+const pageVisibility = useDocumentVisibility()
+let lotteryEntryCheck: AbortController | undefined
 const dropdownOpen = ref(false)
 const dropdownRef = ref<HTMLElement | null>(null)
 const contactInfo = computed(() => appStore.contactInfo)
@@ -384,16 +401,135 @@ function handleClickOutside(event: MouseEvent) {
   }
 }
 
+async function refreshLotteryEntry() {
+  lotteryEntryCheck?.abort()
+  if (!user.value) {
+    lotteryEntryCheck = undefined
+    lotteryEntry.value = undefined
+    return
+  }
+
+  const check = new AbortController()
+  lotteryEntryCheck = check
+  const timeout = window.setTimeout(() => check.abort(), 10_000)
+  let entry: typeof lotteryEntry.value
+  try {
+    const current = await getCurrentLotteryEntry(check.signal)
+    if (lotteryEntryCheck !== check) return
+    if (!current?.activity_url) return
+
+    const href = sanitizeUrl(current.activity_url, { allowRelative: true })
+    if (!href) return
+    const page = new URL(href, window.location.origin)
+    const sameOrigin = page.origin === window.location.origin
+    if (href.startsWith('/') && !sameOrigin) return
+    if (current.slug !== lotteryEntry.value?.slug || page.href !== lotteryEntry.value?.href) {
+      lotteryEntry.value = undefined
+    }
+
+    // Static HTML files may be taken offline independently of the configured activity.
+    if (sameOrigin && /\.html?$/i.test(page.pathname)) {
+      const response = await fetch(page, {
+        cache: 'no-store',
+        mode: 'same-origin',
+        redirect: 'error',
+        headers: { Range: 'bytes=0-511' },
+        signal: check.signal
+      })
+      if (!response.ok) return
+      // The console may fall back to its index.html with HTTP 200 for a missing file.
+      if (response.status === 200) {
+        const html = await response.text()
+        if (html.includes('<div id="app"></div>') && html.includes('src="/assets/index-')) return
+      }
+    }
+    entry = { ...current, href: page.href }
+  } catch {
+    // Hide the entry when it could not be loaded.
+  } finally {
+    window.clearTimeout(timeout)
+    if (lotteryEntryCheck === check) {
+      lotteryEntry.value = entry
+      lotteryEntryCheck = undefined
+    }
+  }
+}
+
+watch(() => user.value?.id, () => {
+  lotteryEntry.value = undefined
+  void refreshLotteryEntry()
+})
+watch(pageVisibility, (visibility) => {
+  if (visibility === 'visible') void refreshLotteryEntry()
+})
+useEventListener(window, 'focus', refreshLotteryEntry)
+useEventBus(lotteryEntryChanged).on(refreshLotteryEntry)
+useIntervalFn(() => {
+  if (pageVisibility.value === 'visible') void refreshLotteryEntry()
+}, 30_000)
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  void refreshLotteryEntry()
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
+  lotteryEntryCheck?.abort()
+  lotteryEntryCheck = undefined
 })
 </script>
 
 <style scoped>
+.lottery-link {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 7rem;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid #e8ab57;
+  border-radius: 999px;
+  background: linear-gradient(155deg, #d8292b 4%, #a70f22 74%);
+  box-shadow: inset 0 1px 0 #ffe2a34d, 0 2px 6px #ad162d45;
+  color: #fff0c1;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.55;
+  white-space: nowrap;
+  transition: box-shadow 160ms ease;
+}
+
+.lottery-link:hover {
+  background: linear-gradient(155deg, #ed4136, #bd1427 74%);
+  box-shadow: inset 0 1px 0 #ffe2a366, 0 3px 9px #ad162d65;
+}
+
+.lottery-link:focus-visible {
+  outline: 2px solid #bd3519;
+  outline-offset: 3px;
+}
+
+.lottery-link-icon {
+  flex: none;
+  color: #ffd47c;
+}
+
+@media (min-width: 640px) {
+  .lottery-link {
+    max-width: 12rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .lottery-link {
+    padding-inline: 8px;
+  }
+  .lottery-link-icon {
+    display: none;
+  }
+}
+
 .dropdown-enter-active,
 .dropdown-leave-active {
   transition: all 0.2s ease;

@@ -43,13 +43,13 @@
                 {{ t('admin.lottery.editActivity') }}
               </button>
               <button
-                v-if="activityState === 'draft' || activityState === 'paused'"
+                v-if="activationLabel"
                 type="button"
                 class="btn btn-primary"
                 :disabled="controlsBusy"
                 @click="changeStatus('active')"
               >
-                {{ t(activityState === 'paused' ? 'admin.lottery.resume' : 'admin.lottery.activate') }}
+                {{ t(activationLabel) }}
               </button>
               <button
                 v-if="activityState === 'active' || activityState === 'upcoming'"
@@ -93,6 +93,10 @@
               <dt class="text-xs text-gray-500 dark:text-gray-400">{{ t('admin.lottery.form.freePrizeMaxValue') }}</dt>
               <dd class="mt-1 text-sm font-medium tabular-nums">{{ formatLotteryAmount(activity.free_prize_max_value) }}</dd>
             </div>
+            <div v-if="activity.activity_url" class="sm:col-span-2 xl:col-span-4">
+              <dt class="text-xs text-gray-500 dark:text-gray-400">{{ t('admin.lottery.form.activityUrl') }}</dt>
+              <dd class="mt-1 break-all text-sm font-medium">{{ activity.activity_url }}</dd>
+            </div>
           </dl>
 
           <p v-if="activity.description" class="mt-4 whitespace-pre-wrap break-words text-sm text-gray-600 dark:text-gray-300">
@@ -106,7 +110,7 @@
               {{ t('admin.lottery.prizeManagement') }}
             </h2>
             <button
-              v-if="activity.status !== 'closed'"
+              v-if="canEditPrizes"
               type="button"
               class="btn btn-primary"
               :disabled="controlsBusy"
@@ -279,9 +283,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useTimestamp } from '@vueuse/core'
+import { useEventBus, useTimestamp } from '@vueuse/core'
 import { adminAPI } from '@/api/admin'
 import type { LotteryActivity, LotteryActivityStatus, LotteryDrawRecord, LotteryPrize } from '@/api/admin/lottery'
+import { lotteryEntryChanged } from '@/api/lottery'
 import LotteryActivityDialog from '@/components/admin/lottery/LotteryActivityDialog.vue'
 import LotteryPrizeDialog from '@/components/admin/lottery/LotteryPrizeDialog.vue'
 import {
@@ -305,9 +310,20 @@ const props = defineProps<{ id: string }>()
 const { t } = useI18n()
 const appStore = useAppStore()
 const now = useTimestamp({ interval: 30_000 })
+const lotteryEntryEvents = useEventBus(lotteryEntryChanged)
 
 const activity = ref<LotteryActivity>()
 const activityState = computed(() => activity.value && lotteryActivityState(activity.value, now.value))
+const beforeActivityEnd = computed(() => activity.value && now.value < Date.parse(activity.value.ends_at))
+const canEditPrizes = computed(() => activity.value && (activity.value.status !== 'closed' || beforeActivityEnd.value))
+const activationLabel = computed(() => {
+  if (!beforeActivityEnd.value) return
+  switch (activity.value?.status) {
+    case 'draft': return 'admin.lottery.activate'
+    case 'paused': return 'admin.lottery.resume'
+    case 'closed': return 'admin.lottery.reopen'
+  }
+})
 const prizes = ref<LotteryPrize[]>([])
 const activityLoading = ref(true)
 const activityError = ref('')
@@ -338,7 +354,7 @@ const prizeColumns = computed(() => {
     { key: 'sort_order', label: t('admin.lottery.prize.sortOrder') },
     { key: 'enabled', label: t('admin.lottery.columns.status') }
   ]
-  if (activity.value?.status !== 'closed') columns.push({ key: 'actions', label: t('common.actions') })
+  if (canEditPrizes.value) columns.push({ key: 'actions', label: t('common.actions') })
   return columns
 })
 const drawColumns = computed(() => [
@@ -436,6 +452,7 @@ function clearUserFilter() {
 function handleActivitySaved(saved: LotteryActivity) {
   activity.value = saved
   showEditor.value = false
+  lotteryEntryEvents.emit()
   appStore.showSuccess(t('admin.lottery.updateSuccess'))
 }
 
@@ -458,6 +475,7 @@ async function changeStatus(status: Exclude<LotteryActivityStatus, 'draft'>) {
   pendingStatusRequest.value = request
   try {
     const result = await request
+    lotteryEntryEvents.emit()
     if (pendingStatusRequest.value !== request) return
     activity.value = result
     appStore.showSuccess(t('admin.lottery.statusUpdateSuccess'))

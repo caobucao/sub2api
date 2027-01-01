@@ -134,10 +134,11 @@ func RegisterUserRoutes(
 		}
 
 		if h.Lottery != nil {
-			lottery := authenticated.Group("/lotteries/:slug", lotteryNoStore)
-			lottery.GET("", h.Lottery.State)
-			lottery.POST("/draw", h.Lottery.Draw)
-			lottery.GET("/draws", h.Lottery.History)
+			lottery := authenticated.Group("/lotteries", lotteryNoStore)
+			lottery.GET("", h.Lottery.CurrentEntry)
+			lottery.GET("/:slug", h.Lottery.State)
+			lottery.POST("/:slug/draw", h.Lottery.Draw)
+			lottery.GET("/:slug/draws", h.Lottery.History)
 		}
 
 		// 用户订阅

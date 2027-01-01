@@ -15,6 +15,14 @@ func NewLotteryHandler(lottery *service.LotteryService) *LotteryHandler {
 	return &LotteryHandler{service: lottery}
 }
 
+func (h *LotteryHandler) CurrentEntry(c *gin.Context) {
+	entry, err := h.service.GetCurrentEntry(c.Request.Context())
+	if response.ErrorFrom(c, err) {
+		return
+	}
+	response.Success(c, entry)
+}
+
 func (h *LotteryHandler) State(c *gin.Context) {
 	subject, ok := middleware.GetAuthSubjectFromContext(c)
 	if !ok {

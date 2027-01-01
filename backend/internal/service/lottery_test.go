@@ -81,6 +81,40 @@ func TestLotteryFreePrizeLimitValidation(t *testing.T) {
 	}
 }
 
+func TestLotteryActivityURLValidation(t *testing.T) {
+	startsAt := time.Now()
+	for _, tc := range []struct {
+		raw, want string
+		valid     bool
+	}{
+		{"  ", "", true},
+		{" /newyear-2027/recap.html ", "/newyear-2027/recap.html", true},
+		{"https://api.example.test/recap.html?year=2027#prizes", "https://api.example.test/recap.html?year=2027#prizes", true},
+		{"http://127.0.0.1:18081/recap.html", "http://127.0.0.1:18081/recap.html", true},
+		{"recap.html", "", false},
+		{"//other.example.test/recap.html", "", false},
+		{"/\\other.example.test/recap.html", "", false},
+		{"/\t/other.example.test/recap.html", "", false},
+		{"javascript:alert(1)", "", false},
+		{"https://admin@api.example.test/recap.html", "", false},
+		{"https://api.example.test:99999/recap.html", "", false},
+	} {
+		t.Run(tc.raw, func(t *testing.T) {
+			activity, err := normalizeLotteryActivity(LotteryActivityInput{
+				Slug: "newyear", Name: "New Year", ActivityURL: &tc.raw,
+				StartsAt: startsAt, EndsAt: startsAt.Add(time.Hour),
+			})
+			if !tc.valid {
+				require.Equal(t, "LOTTERY_INVALID_ACTIVITY_URL", infraerrors.Reason(err))
+				return
+			}
+			require.NoError(t, err)
+			require.NotNil(t, activity.ActivityURL)
+			require.Equal(t, tc.want, *activity.ActivityURL)
+		})
+	}
+}
+
 func TestLotteryPrizeStockValidation(t *testing.T) {
 	negative, zero, one := int64(-1), int64(0), int64(1)
 	for _, tc := range []struct {

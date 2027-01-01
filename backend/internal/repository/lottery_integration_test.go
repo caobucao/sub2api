@@ -16,6 +16,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/config"
 	"github.com/Wei-Shaw/sub2api/internal/handler"
 	adminhandler "github.com/Wei-Shaw/sub2api/internal/handler/admin"
+	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/server/routes"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -48,6 +49,7 @@ func TestLotteryRedemptionQualification(t *testing.T) {
 		FreePrizeMaxValue: &otherFreeLimit,
 	})
 	require.NoError(t, err)
+	closeLotteryTestActivityOnCleanup(t, lottery, other.ID)
 
 	_, err = lottery.CreatePrize(ctx, activity.ID, service.LotteryPrizeInput{
 		Name: "谢谢参与", Kind: service.LotteryNoPrize, Weight: 1,
@@ -76,6 +78,8 @@ func TestLotteryRedemptionQualification(t *testing.T) {
 		`SELECT COUNT(*) FROM user_affiliate_ledger WHERE source_user_id=$1`, user.ID).Scan(&count))
 	require.Zero(t, count, "lottery awards must not accrue invite rebates")
 
+	_, err = lottery.SetActivityStatus(ctx, other.ID, service.LotteryClosed)
+	require.NoError(t, err)
 	_, err = lottery.SetActivityStatus(ctx, activity.ID, service.LotteryActive)
 	require.NoError(t, err)
 	initialState, err := lottery.GetUserState(ctx, activity.Slug, user.ID)
@@ -180,7 +184,7 @@ UPDATE redeem_codes SET used_by=$1, used_at=$2, status='used' WHERE id=$3`, user
 	require.EqualValues(t, 100, creditedUser.TotalRecharged)
 	state, err = lottery.GetUserState(ctx, other.Slug, user.ID)
 	require.NoError(t, err)
-	require.EqualValues(t, 2, state.RedeemRemaining, "overlapping activities count the same redemptions independently")
+	require.EqualValues(t, 2, state.RedeemRemaining, "a closed activity retains its redemption totals for the configured window")
 
 	lastFraction := createLotteryTestCode(t, service.RedeemTypeBalance, 0.00000001)
 	_, err = redeem.Redeem(ctx, user.ID, lastFraction.Code)
@@ -517,7 +521,7 @@ func TestLotteryAtomicBalanceCredit(t *testing.T) {
 	})
 	require.NoError(t, err)
 	one := int64(1)
-	_, err = lottery.CreatePrize(ctx, activity.ID, service.LotteryPrizeInput{
+	prize, err := lottery.CreatePrize(ctx, activity.ID, service.LotteryPrizeInput{
 		Name: "Balance prize", Kind: service.LotteryBalance, Value: amount, Weight: 1, StockTotal: &one,
 	})
 	require.NoError(t, err)
@@ -563,6 +567,8 @@ CHECK (activity_id <> %d OR request_key <> 'forced-record-failure')`, activity.I
 	require.True(t, amount.Equal(draw.PrizeValue))
 	_, err = lottery.SetActivityStatus(ctx, activity.ID, service.LotteryClosed)
 	require.NoError(t, err)
+	_, err = lottery.Draw(ctx, activity.Slug, user.ID, "while-closed")
+	require.ErrorIs(t, err, service.ErrLotteryInactive)
 	replay, err := lottery.Draw(ctx, activity.Slug, user.ID, "forced-record-failure")
 	require.NoError(t, err)
 	require.Equal(t, draw.ID, replay.ID)
@@ -579,6 +585,159 @@ CHECK (activity_id <> %d OR request_key <> 'forced-record-failure')`, activity.I
 	_, count, err := lottery.ListUserDraws(ctx, activity.Slug, user.ID, 1, 20)
 	require.NoError(t, err)
 	require.EqualValues(t, 1, count)
+
+	_, err = lottery.SetActivityStatus(ctx, activity.ID, service.LotteryActive)
+	require.ErrorIs(t, err, service.ErrLotteryOutOfStock)
+	two := int64(2)
+	restocked, err := lottery.UpdatePrize(ctx, activity.ID, prize.ID, service.LotteryPrizeInput{
+		Name: prize.Name, Kind: prize.Kind, Value: prize.Value, Weight: prize.Weight, StockTotal: &two,
+	})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, restocked.Awarded)
+	require.EqualValues(t, 1, restocked.Available)
+	reopened, err := lottery.SetActivityStatus(ctx, activity.ID, service.LotteryActive)
+	require.NoError(t, err)
+	require.Equal(t, service.LotteryActive, reopened.Status)
+	state, err = lottery.GetUserState(ctx, activity.Slug, user.ID)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, state.DrawCount)
+	require.Zero(t, state.FreeRemaining)
+	_, err = lottery.Draw(ctx, activity.Slug, user.ID, "after-reopening")
+	require.ErrorIs(t, err, service.ErrLotteryNoChances)
+}
+
+func TestLotteryActivityScheduling(t *testing.T) {
+	ctx := t.Context()
+	lottery := service.NewLotteryService(NewLotteryRepository(integrationDB), nil, nil)
+	first := createLotteryTestActivity(t, lottery)
+	createScheduledActivity := func(suffix, name string, startsAt, endsAt time.Time) service.LotteryActivity {
+		t.Helper()
+		activity, err := lottery.CreateActivity(ctx, service.LotteryActivityInput{
+			Slug: first.Slug + suffix, Name: name, StartsAt: startsAt, EndsAt: endsAt,
+		})
+		require.NoError(t, err)
+		closeLotteryTestActivityOnCleanup(t, lottery, activity.ID)
+		return activity
+	}
+	second := createScheduledActivity("-overlap", "重叠活动", first.StartsAt, first.EndsAt)
+	following := createScheduledActivity("-next", "下一场活动", first.EndsAt, first.EndsAt.Add(time.Hour))
+	expired := createScheduledActivity("-expired", "已到期活动", first.StartsAt.Add(-time.Hour), first.StartsAt)
+	for _, activity := range []service.LotteryActivity{first, second, following, expired} {
+		_, err := lottery.CreatePrize(ctx, activity.ID, service.LotteryPrizeInput{
+			Name: "谢谢参与", Kind: service.LotteryNoPrize, Weight: 1,
+		})
+		require.NoError(t, err)
+	}
+	current, err := lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Nil(t, current)
+
+	type statusResult struct {
+		activity service.LotteryActivity
+		err      error
+	}
+	start := make(chan struct{})
+	results := make(chan statusResult, 2)
+	activationCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	for _, activity := range []service.LotteryActivity{first, second} {
+		go func() {
+			<-start
+			_, err := lottery.SetActivityStatus(activationCtx, activity.ID, service.LotteryActive)
+			results <- statusResult{activity, err}
+		}()
+	}
+	close(start)
+	winner, loser := <-results, <-results
+	if winner.err != nil {
+		winner, loser = loser, winner
+	}
+	require.NoError(t, winner.err)
+	require.ErrorIs(t, loser.err, service.ErrLotteryScheduleConflict)
+	require.Equal(t, winner.activity.Name, infraerrors.FromError(loser.err).Metadata["activityName"])
+
+	_, err = lottery.SetActivityStatus(ctx, following.ID, service.LotteryActive)
+	require.NoError(t, err, "adjacent windows can both be published")
+	current, err = lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Equal(t, &service.LotteryEntry{Slug: winner.activity.Slug, Name: winner.activity.Name}, current)
+
+	_, err = lottery.SetActivityStatus(ctx, winner.activity.ID, service.LotteryPaused)
+	require.NoError(t, err)
+	current, err = lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Nil(t, current, "a paused activity and a future activity have no current entry")
+	_, err = lottery.SetActivityStatus(ctx, loser.activity.ID, service.LotteryActive)
+	require.NoError(t, err)
+	_, err = lottery.SetActivityStatus(ctx, winner.activity.ID, service.LotteryActive)
+	require.ErrorIs(t, err, service.ErrLotteryScheduleConflict)
+	_, err = lottery.SetActivityStatus(ctx, winner.activity.ID, service.LotteryClosed)
+	require.NoError(t, err)
+	_, err = lottery.SetActivityStatus(ctx, winner.activity.ID, service.LotteryActive)
+	require.ErrorIs(t, err, service.ErrLotteryScheduleConflict)
+	_, err = lottery.SetActivityStatus(ctx, loser.activity.ID, service.LotteryClosed)
+	require.NoError(t, err)
+	current, err = lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Nil(t, current)
+	_, err = lottery.SetActivityStatus(ctx, winner.activity.ID, service.LotteryActive)
+	require.NoError(t, err)
+	current, err = lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Equal(t, &service.LotteryEntry{Slug: winner.activity.Slug, Name: winner.activity.Name}, current)
+
+	_, err = lottery.SetActivityStatus(ctx, expired.ID, service.LotteryClosed)
+	require.NoError(t, err)
+	_, err = lottery.SetActivityStatus(ctx, expired.ID, service.LotteryActive)
+	require.ErrorIs(t, err, service.ErrLotteryInactive)
+}
+
+func TestLotteryActivityLink(t *testing.T) {
+	ctx := t.Context()
+	lottery := service.NewLotteryService(NewLotteryRepository(integrationDB), nil, nil)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	link := "/newyear-2027/recap.html"
+	input := service.LotteryActivityInput{
+		Slug: "lottery-link", Name: "活动链接测试", ActivityURL: &link,
+		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
+	}
+	activity, err := lottery.CreateActivity(ctx, input)
+	require.NoError(t, err)
+	closeLotteryTestActivityOnCleanup(t, lottery, activity.ID)
+	require.Equal(t, link, activity.ActivityURL)
+
+	_, err = lottery.CreatePrize(ctx, activity.ID, service.LotteryPrizeInput{
+		Name: "谢谢参与", Kind: service.LotteryNoPrize, Weight: 1,
+	})
+	require.NoError(t, err)
+	_, err = lottery.SetActivityStatus(ctx, activity.ID, service.LotteryActive)
+	require.NoError(t, err)
+
+	entry, err := lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Equal(t, &service.LotteryEntry{Slug: input.Slug, Name: input.Name, ActivityURL: link}, entry)
+
+	link = "https://api.example.test/activities/new-year.html"
+	activity, err = lottery.UpdateActivity(ctx, activity.ID, input)
+	require.NoError(t, err)
+	require.Equal(t, link, activity.ActivityURL)
+	input.ActivityURL = nil
+	activity, err = lottery.UpdateActivity(ctx, activity.ID, input)
+	require.NoError(t, err)
+	require.Equal(t, link, activity.ActivityURL, "older clients can omit the URL")
+	entry, err = lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Equal(t, link, entry.ActivityURL)
+
+	link = ""
+	input.ActivityURL = &link
+	activity, err = lottery.UpdateActivity(ctx, activity.ID, input)
+	require.NoError(t, err)
+	require.Empty(t, activity.ActivityURL)
+	require.Equal(t, service.LotteryActive, activity.Status)
+	entry, err = lottery.GetCurrentEntry(ctx)
+	require.NoError(t, err)
+	require.Empty(t, entry.ActivityURL)
 }
 
 func TestLotteryHTTPPermissions(t *testing.T) {
@@ -612,7 +771,8 @@ func TestLotteryHTTPPermissions(t *testing.T) {
 	routes.RegisterAdminRoutes(v1, h, middleware.NewAdminAuthMiddleware(auth, users, nil, nil), audit,
 		middleware.StepUpAuthMiddleware(func(c *gin.Context) { c.Next() }), nil, nil)
 
-	userPath := "/api/v1/lotteries/" + activity.Slug
+	entryPath := "/api/v1/lotteries"
+	userPath := entryPath + "/" + activity.Slug
 	adminPath := "/api/v1/admin/lotteries/" + strconv.FormatInt(activity.ID, 10)
 	winnerQuery := "?user_id=" + strconv.FormatInt(winner.ID, 10)
 	prizeJSON := `{"name":"0.30 USD","kind":"balance","value":"0.30","weight":1,"stock_total":1}`
@@ -621,11 +781,14 @@ func TestLotteryHTTPPermissions(t *testing.T) {
 		status                          int
 		showAward                       bool
 	}{
+		{"anonymous entry", http.MethodGet, entryPath, "", "", http.StatusUnauthorized, false},
 		{"anonymous state", http.MethodGet, userPath, "", "", http.StatusUnauthorized, false},
 		{"anonymous draw", http.MethodPost, userPath + "/draw", "", "", http.StatusUnauthorized, false},
 		{"player cannot create prize", http.MethodPost, adminPath + "/prizes", winnerToken, prizeJSON, http.StatusForbidden, false},
 		{"admin creates prize", http.MethodPost, adminPath + "/prizes", adminToken, prizeJSON, http.StatusCreated, false},
+		{"draft has no entry", http.MethodGet, entryPath, winnerToken, "", http.StatusOK, false},
 		{"admin activates activity", http.MethodPut, adminPath + "/status", adminToken, `{"status":"active"}`, http.StatusOK, false},
+		{"player reads entry", http.MethodGet, entryPath, winnerToken, "", http.StatusOK, false},
 		{"player reads state", http.MethodGet, userPath, winnerToken, "", http.StatusOK, false},
 		{"player draws", http.MethodPost, userPath + "/draw", winnerToken, "", http.StatusOK, true},
 		{"player retries draw", http.MethodPost, userPath + "/draw", winnerToken, "", http.StatusOK, true},
@@ -660,6 +823,14 @@ func TestLotteryHTTPPermissions(t *testing.T) {
 				require.Contains(t, result.Body.String(), `"free_eligible":true`)
 				require.Contains(t, result.Body.String(), `"next_draw_source":"free"`)
 			}
+			if tc.name == "draft has no entry" {
+				require.Contains(t, result.Body.String(), `"data":null`)
+			}
+			if tc.name == "player reads entry" {
+				require.Contains(t, result.Body.String(), `"slug":"`+activity.Slug+`"`)
+				require.Contains(t, result.Body.String(), `"name":"`+activity.Name+`"`)
+				require.NotContains(t, result.Body.String(), `"free_prize_max_value"`)
+			}
 			require.NotContains(t, result.Body.String(), `"redeem_code":`)
 		})
 	}
@@ -677,7 +848,16 @@ func createLotteryTestActivity(t *testing.T, lottery *service.LotteryService) se
 		StartsAt: now.Add(-time.Hour), EndsAt: now.Add(time.Hour),
 	})
 	require.NoError(t, err)
+	closeLotteryTestActivityOnCleanup(t, lottery, a.ID)
 	return a
+}
+
+func closeLotteryTestActivityOnCleanup(t *testing.T, lottery *service.LotteryService, id int64) {
+	t.Helper()
+	t.Cleanup(func() {
+		_, err := lottery.SetActivityStatus(context.Background(), id, service.LotteryClosed)
+		require.NoError(t, err)
+	})
 }
 
 func createLotteryTestCode(t *testing.T, kind string, value float64) *service.RedeemCode {

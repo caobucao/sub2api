@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
 )
@@ -20,20 +21,21 @@ type lotteryQuerier interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
-const lotteryActivityColumns = `id, slug, name, description, status, starts_at, ends_at, min_redeem_value, free_prize_max_value, created_at, updated_at`
+const lotteryActivityColumns = `id, slug, name, activity_url, description, status, starts_at, ends_at, min_redeem_value, free_prize_max_value, created_at, updated_at`
 
 func scanLotteryActivity(row rowScanner) (service.LotteryActivity, error) {
 	var a service.LotteryActivity
-	err := row.Scan(&a.ID, &a.Slug, &a.Name, &a.Description, &a.Status, &a.StartsAt, &a.EndsAt,
+	err := row.Scan(&a.ID, &a.Slug, &a.Name, &a.ActivityURL, &a.Description, &a.Status, &a.StartsAt, &a.EndsAt,
 		&a.MinRedeemValue, &a.FreePrizeMaxValue, &a.CreatedAt, &a.UpdatedAt)
 	return a, translatePersistenceError(err, service.ErrLotteryNotFound, service.ErrLotterySlugExists)
 }
 
 func (r *lotteryRepository) CreateActivity(ctx context.Context, in service.LotteryActivityInput) (service.LotteryActivity, error) {
 	return scanLotteryActivity(r.db.QueryRowContext(ctx, `
-INSERT INTO lottery_activities (slug, name, description, starts_at, ends_at, min_redeem_value, free_prize_max_value)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING `+lotteryActivityColumns, in.Slug, in.Name, in.Description, in.StartsAt, in.EndsAt, in.MinRedeemValue, in.FreePrizeMaxValue))
+INSERT INTO lottery_activities (slug, name, description, starts_at, ends_at, min_redeem_value, free_prize_max_value, activity_url)
+VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, ''))
+RETURNING `+lotteryActivityColumns, in.Slug, in.Name, in.Description, in.StartsAt, in.EndsAt,
+		in.MinRedeemValue, in.FreePrizeMaxValue, in.ActivityURL))
 }
 
 func lockLotteryActivity(ctx context.Context, tx *sql.Tx, id int64) (service.LotteryActivity, error) {
@@ -62,10 +64,10 @@ func (r *lotteryRepository) UpdateActivity(ctx context.Context, id int64, in ser
 	updated, err := scanLotteryActivity(tx.QueryRowContext(ctx, `
 UPDATE lottery_activities
 SET slug=$2, name=$3, description=$4, starts_at=$5, ends_at=$6, min_redeem_value=$7,
-    free_prize_max_value=$8, updated_at=clock_timestamp()
+    free_prize_max_value=$8, activity_url=COALESCE($9, activity_url), updated_at=clock_timestamp()
 WHERE id=$1
 RETURNING `+lotteryActivityColumns, id, in.Slug, in.Name, in.Description, in.StartsAt, in.EndsAt,
-		in.MinRedeemValue, in.FreePrizeMaxValue))
+		in.MinRedeemValue, in.FreePrizeMaxValue, in.ActivityURL))
 	if err != nil {
 		return service.LotteryActivity{}, err
 	}
@@ -73,20 +75,24 @@ RETURNING `+lotteryActivityColumns, id, in.Slug, in.Name, in.Description, in.Sta
 }
 
 func (r *lotteryRepository) SetActivityStatus(ctx context.Context, id int64, status string) (service.LotteryActivity, error) {
-	tx, err := r.db.BeginTx(ctx, nil)
+	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		return service.LotteryActivity{}, err
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	// Serialize status changes so overlapping activities cannot both be published.
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, advisoryLockHash("lottery-activity-schedule")); err != nil {
+		return service.LotteryActivity{}, err
+	}
 	a, err := lockLotteryActivity(ctx, tx, id)
 	if err != nil {
 		return service.LotteryActivity{}, err
 	}
-	if a.Status == status {
+	if a.Status == status && status != service.LotteryActive {
 		return a, tx.Commit()
 	}
-	if a.Status == service.LotteryClosed || (status == service.LotteryPaused && a.Status != service.LotteryActive) {
+	if status == service.LotteryPaused && a.Status != service.LotteryActive {
 		return service.LotteryActivity{}, service.ErrLotteryInactive
 	}
 	if status == service.LotteryActive {
@@ -96,6 +102,23 @@ func (r *lotteryRepository) SetActivityStatus(ctx context.Context, id int64, sta
 		}
 		if !now.Before(a.EndsAt) {
 			return service.LotteryActivity{}, service.ErrLotteryInactive
+		}
+		var conflictingName string
+		err = tx.QueryRowContext(ctx, `
+SELECT name FROM lottery_activities
+WHERE id <> $1 AND status = 'active'
+  AND starts_at < $2 AND ends_at > GREATEST($3::timestamptz, $4::timestamptz)
+ORDER BY starts_at, id LIMIT 1`, a.ID, a.EndsAt, a.StartsAt, now).Scan(&conflictingName)
+		if err == nil {
+			return service.LotteryActivity{}, service.ErrLotteryScheduleConflict.WithMetadata(map[string]string{
+				"activityName": conflictingName,
+			})
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return service.LotteryActivity{}, err
+		}
+		if a.Status == status {
+			return a, tx.Commit()
 		}
 		prizes, err := listLotteryPrizes(ctx, tx, id)
 		if err != nil {
@@ -178,6 +201,21 @@ ORDER BY p.sort_order, p.id`, activityID)
 	return prizes, rows.Err()
 }
 
+func lockLotteryActivityForPrizeEdit(ctx context.Context, tx *sql.Tx, id int64) error {
+	a, err := lockLotteryActivity(ctx, tx, id)
+	if err != nil || a.Status != service.LotteryClosed {
+		return err
+	}
+	now, err := lotteryTime(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if !now.Before(a.EndsAt) {
+		return service.ErrLotteryInactive
+	}
+	return nil
+}
+
 func (r *lotteryRepository) CreatePrize(ctx context.Context, activityID int64, in service.LotteryPrizeInput) (service.LotteryPrize, error) {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -185,12 +223,8 @@ func (r *lotteryRepository) CreatePrize(ctx context.Context, activityID int64, i
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	a, err := lockLotteryActivity(ctx, tx, activityID)
-	if err != nil {
+	if err := lockLotteryActivityForPrizeEdit(ctx, tx, activityID); err != nil {
 		return service.LotteryPrize{}, err
-	}
-	if a.Status == service.LotteryClosed {
-		return service.LotteryPrize{}, service.ErrLotteryInactive
 	}
 	prize, err := scanLotteryPrize(tx.QueryRowContext(ctx, `
 INSERT INTO lottery_prizes AS p (activity_id, name, kind, value, weight, sort_order, enabled, stock_total)
@@ -209,12 +243,8 @@ func (r *lotteryRepository) UpdatePrize(ctx context.Context, activityID, prizeID
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	a, err := lockLotteryActivity(ctx, tx, activityID)
-	if err != nil {
+	if err := lockLotteryActivityForPrizeEdit(ctx, tx, activityID); err != nil {
 		return service.LotteryPrize{}, err
-	}
-	if a.Status == service.LotteryClosed {
-		return service.LotteryPrize{}, service.ErrLotteryInactive
 	}
 
 	current, err := scanLotteryPrize(tx.QueryRowContext(ctx, `

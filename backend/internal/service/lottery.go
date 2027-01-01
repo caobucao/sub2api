@@ -2,9 +2,12 @@ package service
 
 import (
 	"context"
+	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
@@ -31,6 +34,7 @@ var (
 	ErrLotteryNoChances         = infraerrors.Conflict("LOTTERY_NO_CHANCES", "no remaining draws")
 	ErrLotteryOutOfStock        = infraerrors.Conflict("LOTTERY_OUT_OF_STOCK", "no prizes currently available")
 	ErrLotterySlugExists        = infraerrors.Conflict("LOTTERY_SLUG_EXISTS", "activity slug already exists")
+	ErrLotteryScheduleConflict  = infraerrors.Conflict("LOTTERY_SCHEDULE_CONFLICT", "another activity is published for this time window")
 	ErrLotteryRulesLocked       = infraerrors.Conflict("LOTTERY_RULES_LOCKED", "published activity dates, slug and draw limits cannot be changed")
 	ErrLotteryPrizeLocked       = infraerrors.Conflict("LOTTERY_PRIZE_LOCKED", "prize type and value are fixed once a draw is recorded")
 	ErrLotteryStockBelowAwarded = infraerrors.Conflict("LOTTERY_STOCK_BELOW_AWARDED", "stock_total cannot be less than the number already awarded")
@@ -40,6 +44,7 @@ type LotteryActivity struct {
 	ID                int64           `json:"id"`
 	Slug              string          `json:"slug"`
 	Name              string          `json:"name"`
+	ActivityURL       string          `json:"activity_url"`
 	Description       string          `json:"description"`
 	Status            string          `json:"status"`
 	StartsAt          time.Time       `json:"starts_at"`
@@ -69,6 +74,7 @@ func (a LotteryActivity) StateAt(at time.Time) string {
 type LotteryActivityInput struct {
 	Slug              string           `json:"slug"`
 	Name              string           `json:"name"`
+	ActivityURL       *string          `json:"activity_url"`
 	Description       string           `json:"description"`
 	StartsAt          time.Time        `json:"starts_at"`
 	EndsAt            time.Time        `json:"ends_at"`
@@ -103,6 +109,12 @@ type LotteryPrizeInput struct {
 type LotteryActivityDetail struct {
 	Activity LotteryActivity `json:"activity"`
 	Prizes   []LotteryPrize  `json:"prizes"`
+}
+
+type LotteryEntry struct {
+	Slug        string `json:"slug"`
+	Name        string `json:"name"`
+	ActivityURL string `json:"activity_url"`
 }
 
 type LotteryPublicPrize struct {
@@ -153,6 +165,7 @@ type LotteryRepository interface {
 	CreatePrize(context.Context, int64, LotteryPrizeInput) (LotteryPrize, error)
 	UpdatePrize(context.Context, int64, int64, LotteryPrizeInput) (LotteryPrize, error)
 	ListDraws(context.Context, int64, *int64, int, int) ([]LotteryDrawRecord, int64, error)
+	GetCurrentEntry(context.Context) (*LotteryEntry, error)
 	GetUserState(context.Context, string, int64) (LotteryUserState, error)
 	ListUserDraws(context.Context, string, int64, int, int) ([]LotteryDrawRecord, int64, error)
 	Draw(context.Context, string, int64, string) (LotteryDrawRecord, error)
@@ -186,6 +199,29 @@ func validLotteryAmount(value decimal.Decimal) bool {
 	return integerPlaces <= 12 && fractionalPlaces <= 8
 }
 
+func validLotteryActivityURL(raw string) bool {
+	if raw == "" {
+		return true
+	}
+	if utf8.RuneCountInString(raw) > 2048 || strings.ContainsRune(raw, '\\') ||
+		strings.ContainsFunc(raw, unicode.IsSpace) || strings.ContainsFunc(raw, unicode.IsControl) {
+		return false
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.User != nil {
+		return false
+	}
+	if strings.HasPrefix(raw, "/") {
+		return !strings.HasPrefix(raw, "//")
+	}
+	if port := parsed.Port(); port != "" {
+		if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+			return false
+		}
+	}
+	return (parsed.Scheme == "http" || parsed.Scheme == "https") && parsed.Hostname() != ""
+}
+
 func normalizeLotteryActivity(in LotteryActivityInput) (LotteryActivityInput, error) {
 	in.Slug = strings.TrimSpace(in.Slug)
 	in.Name = strings.TrimSpace(in.Name)
@@ -195,6 +231,13 @@ func normalizeLotteryActivity(in LotteryActivityInput) (LotteryActivityInput, er
 	if !lotterySlugPattern.MatchString(in.Slug) || in.Name == "" || utf8.RuneCountInString(in.Name) > 120 ||
 		utf8.RuneCountInString(in.Description) > 10000 || in.StartsAt.IsZero() || !in.EndsAt.After(in.StartsAt) {
 		return in, infraerrors.BadRequest("LOTTERY_INVALID_ACTIVITY", "valid slug, name and activity time window are required")
+	}
+	if in.ActivityURL != nil {
+		link := strings.TrimSpace(*in.ActivityURL)
+		if !validLotteryActivityURL(link) {
+			return in, infraerrors.BadRequest("LOTTERY_INVALID_ACTIVITY_URL", "activity_url must be an HTTP(S) URL or a site-root path")
+		}
+		in.ActivityURL = &link
 	}
 	if in.MinRedeemValue == nil {
 		value := decimal.NewFromInt(100)
@@ -288,6 +331,10 @@ func (s *LotteryService) UpdatePrize(ctx context.Context, activityID, prizeID in
 
 func (s *LotteryService) ListDraws(ctx context.Context, activityID int64, userID *int64, page, size int) ([]LotteryDrawRecord, int64, error) {
 	return s.repo.ListDraws(ctx, activityID, userID, page, size)
+}
+
+func (s *LotteryService) GetCurrentEntry(ctx context.Context) (*LotteryEntry, error) {
+	return s.repo.GetCurrentEntry(ctx)
 }
 
 func (s *LotteryService) GetUserState(ctx context.Context, slug string, userID int64) (LotteryUserState, error) {

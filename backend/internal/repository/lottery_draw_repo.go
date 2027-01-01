@@ -86,6 +86,21 @@ func lotteryTime(ctx context.Context, db lotteryQuerier) (time.Time, error) {
 	return now, err
 }
 
+func (r *lotteryRepository) GetCurrentEntry(ctx context.Context) (*service.LotteryEntry, error) {
+	var entry service.LotteryEntry
+	err := r.db.QueryRowContext(ctx, `
+SELECT slug, name, activity_url FROM lottery_activities
+WHERE status = 'active' AND starts_at <= statement_timestamp() AND ends_at > statement_timestamp()
+ORDER BY starts_at DESC, id DESC LIMIT 1`).Scan(&entry.Slug, &entry.Name, &entry.ActivityURL)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &entry, nil
+}
+
 func (r *lotteryRepository) GetUserState(ctx context.Context, slug string, userID int64) (service.LotteryUserState, error) {
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
 	if err != nil {
