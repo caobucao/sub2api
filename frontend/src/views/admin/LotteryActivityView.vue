@@ -317,11 +317,12 @@ const activityState = computed(() => activity.value && lotteryActivityState(acti
 const beforeActivityEnd = computed(() => activity.value && now.value < Date.parse(activity.value.ends_at))
 const canEditPrizes = computed(() => activity.value && (activity.value.status !== 'closed' || beforeActivityEnd.value))
 const activationLabel = computed(() => {
-  if (!beforeActivityEnd.value) return
+  if (!beforeActivityEnd.value) return null
   switch (activity.value?.status) {
     case 'draft': return 'admin.lottery.activate'
     case 'paused': return 'admin.lottery.resume'
     case 'closed': return 'admin.lottery.reopen'
+    default: return null
   }
 })
 const prizes = ref<LotteryPrize[]>([])

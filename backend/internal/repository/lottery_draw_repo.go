@@ -191,7 +191,7 @@ ORDER BY d.id DESC LIMIT $3 OFFSET $4`, activityID, userID, size, (page-1)*size)
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	items := make([]service.LotteryDrawRecord, 0)
 	for rows.Next() {

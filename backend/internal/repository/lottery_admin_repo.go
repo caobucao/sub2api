@@ -147,7 +147,7 @@ SELECT `+lotteryActivityColumns+` FROM lottery_activities ORDER BY id DESC LIMIT
 	if err != nil {
 		return nil, 0, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	activities := make([]service.LotteryActivity, 0)
 	for rows.Next() {
@@ -188,7 +188,7 @@ ORDER BY p.sort_order, p.id`, activityID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	prizes := make([]service.LotteryPrize, 0)
 	for rows.Next() {
