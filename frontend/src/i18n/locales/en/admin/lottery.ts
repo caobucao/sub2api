@@ -94,6 +94,8 @@ export default {
       status: 'Status',
       time: 'Activity Window',
       user: 'User ID',
+      username: 'Username',
+      email: 'Email',
       source: 'Draw Source',
       prize: 'Prize Drawn',
       value: 'Amount',

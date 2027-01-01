@@ -754,7 +754,7 @@ func TestLotteryHTTPPermissions(t *testing.T) {
 		require.NoError(t, err)
 		return token
 	}
-	winner := mustCreateUser(t, integrationEntClient, &service.User{})
+	winner := mustCreateUser(t, integrationEntClient, &service.User{Username: "lottery-winner"})
 	winnerToken := newToken(winner)
 	otherToken := newToken(mustCreateUser(t, integrationEntClient, &service.User{}))
 	adminToken := newToken(mustCreateUser(t, integrationEntClient, &service.User{Role: service.RoleAdmin}))
@@ -818,6 +818,13 @@ func TestLotteryHTTPPermissions(t *testing.T) {
 			} else {
 				require.NotContains(t, result.Body.String(), `"prize_kind":"balance"`)
 			}
+			if tc.name == "admin reads draw records" {
+				require.Contains(t, result.Body.String(), `"email":"`+winner.Email+`"`)
+				require.Contains(t, result.Body.String(), `"username":"`+winner.Username+`"`)
+			} else if tc.showAward {
+				require.NotContains(t, result.Body.String(), `"email":`)
+				require.NotContains(t, result.Body.String(), `"username":`)
+			}
 			if tc.name == "player reads state" {
 				require.Contains(t, result.Body.String(), `"free_prize_max_value":"0.3"`)
 				require.Contains(t, result.Body.String(), `"free_eligible":true`)
@@ -838,6 +845,15 @@ func TestLotteryHTTPPermissions(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualValues(t, 0.3, account.Balance)
 	require.Zero(t, account.TotalRecharged)
+
+	require.NoError(t, userRepo.Delete(ctx, winner.ID))
+	history, total, err := lottery.ListDraws(ctx, activity.ID, &winner.ID, 1, 20)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, total)
+	require.Len(t, history, 1)
+	require.Equal(t, winner.ID, history[0].UserID)
+	require.Empty(t, history[0].Email)
+	require.Empty(t, history[0].Username)
 }
 
 func createLotteryTestActivity(t *testing.T, lottery *service.LotteryService) service.LotteryActivity {

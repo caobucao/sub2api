@@ -156,6 +156,12 @@ type LotteryDrawRecord struct {
 	CreatedAt              time.Time        `json:"created_at"`
 }
 
+type LotteryAdminDrawRecord struct {
+	LotteryDrawRecord
+	Email    string `json:"email"`
+	Username string `json:"username"`
+}
+
 type LotteryRepository interface {
 	CreateActivity(context.Context, LotteryActivityInput) (LotteryActivity, error)
 	UpdateActivity(context.Context, int64, LotteryActivityInput) (LotteryActivity, error)
@@ -164,7 +170,7 @@ type LotteryRepository interface {
 	GetActivity(context.Context, int64) (LotteryActivityDetail, error)
 	CreatePrize(context.Context, int64, LotteryPrizeInput) (LotteryPrize, error)
 	UpdatePrize(context.Context, int64, int64, LotteryPrizeInput) (LotteryPrize, error)
-	ListDraws(context.Context, int64, *int64, int, int) ([]LotteryDrawRecord, int64, error)
+	ListDraws(context.Context, int64, *int64, int, int) ([]LotteryAdminDrawRecord, int64, error)
 	GetCurrentEntry(context.Context) (*LotteryEntry, error)
 	GetUserState(context.Context, string, int64) (LotteryUserState, error)
 	ListUserDraws(context.Context, string, int64, int, int) ([]LotteryDrawRecord, int64, error)
@@ -329,7 +335,7 @@ func (s *LotteryService) UpdatePrize(ctx context.Context, activityID, prizeID in
 	return s.repo.UpdatePrize(ctx, activityID, prizeID, in)
 }
 
-func (s *LotteryService) ListDraws(ctx context.Context, activityID int64, userID *int64, page, size int) ([]LotteryDrawRecord, int64, error) {
+func (s *LotteryService) ListDraws(ctx context.Context, activityID int64, userID *int64, page, size int) ([]LotteryAdminDrawRecord, int64, error) {
 	return s.repo.ListDraws(ctx, activityID, userID, page, size)
 }
 

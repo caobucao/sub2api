@@ -221,6 +221,12 @@
             <template #cell-user_id="{ row }">
               <span class="font-mono text-sm">{{ row.user_id }}</span>
             </template>
+            <template #cell-username="{ row }">
+              <span class="whitespace-nowrap">{{ row.username || '—' }}</span>
+            </template>
+            <template #cell-email="{ row }">
+              <span class="whitespace-nowrap">{{ row.email || '—' }}</span>
+            </template>
             <template #cell-source="{ row }">
               <span :class="['badge', row.source === 'free' ? 'badge-primary' : 'badge-gray']">
                 {{ t('admin.lottery.source.' + row.source) }}
@@ -285,7 +291,7 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEventBus, useTimestamp } from '@vueuse/core'
 import { adminAPI } from '@/api/admin'
-import type { LotteryActivity, LotteryActivityStatus, LotteryDrawRecord, LotteryPrize } from '@/api/admin/lottery'
+import type { LotteryActivity, LotteryActivityStatus, LotteryAdminDrawRecord, LotteryPrize } from '@/api/admin/lottery'
 import { lotteryEntryChanged } from '@/api/lottery'
 import LotteryActivityDialog from '@/components/admin/lottery/LotteryActivityDialog.vue'
 import LotteryPrizeDialog from '@/components/admin/lottery/LotteryPrizeDialog.vue'
@@ -336,7 +342,7 @@ const pendingStatusRequest = shallowRef<Promise<LotteryActivity>>()
 const controlsBusy = computed(() => activityLoading.value || !!pendingStatusRequest.value)
 let activityRequest: AbortController | undefined
 
-const draws = ref<LotteryDrawRecord[]>([])
+const draws = ref<LotteryAdminDrawRecord[]>([])
 const drawsLoading = ref(true)
 const drawsError = ref('')
 const userFilterInput = ref('')
@@ -360,6 +366,8 @@ const prizeColumns = computed(() => {
 })
 const drawColumns = computed(() => [
   { key: 'user_id', label: t('admin.lottery.columns.user') },
+  { key: 'username', label: t('admin.lottery.columns.username') },
+  { key: 'email', label: t('admin.lottery.columns.email') },
   { key: 'source', label: t('admin.lottery.columns.source') },
   { key: 'prize_name', label: t('admin.lottery.columns.prize') },
   { key: 'prize_value', label: t('admin.lottery.columns.value') },

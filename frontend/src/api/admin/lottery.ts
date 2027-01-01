@@ -58,6 +58,11 @@ export interface LotteryDrawRecord {
   created_at: string
 }
 
+export interface LotteryAdminDrawRecord extends LotteryDrawRecord {
+  email: string
+  username: string
+}
+
 export interface LotteryActivityRequest {
   slug: string
   name: string
@@ -133,8 +138,8 @@ export async function listDraws(
   page = 1,
   pageSize = 20,
   options?: FetchOptions & { userId?: string }
-): Promise<BasePaginationResponse<LotteryDrawRecord>> {
-  const { data } = await apiClient.get<BasePaginationResponse<LotteryDrawRecord>>(
+): Promise<BasePaginationResponse<LotteryAdminDrawRecord>> {
+  const { data } = await apiClient.get<BasePaginationResponse<LotteryAdminDrawRecord>>(
     `/admin/lotteries/${activityId}/draws`,
     {
       params: { page, page_size: pageSize, user_id: options?.userId },

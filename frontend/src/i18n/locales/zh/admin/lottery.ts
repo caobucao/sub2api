@@ -94,6 +94,8 @@ export default {
       status: '状态',
       time: '活动时间',
       user: '用户 ID',
+      username: '用户名',
+      email: '邮箱',
       source: '抽奖来源',
       prize: '抽中奖项',
       value: '金额',

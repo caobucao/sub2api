@@ -152,11 +152,22 @@ func (r *lotteryRepository) GetUserState(ctx context.Context, slug string, userI
 	return state, tx.Commit()
 }
 
+func lotteryDrawDestinations(d *service.LotteryDrawRecord) []any {
+	return []any{&d.ID, &d.ActivityID, &d.UserID, &d.Source, &d.SourceRedeemTotal,
+		&d.SourceRedeemThreshold, &d.SourceRedeemDrawNumber, &d.PrizeID, &d.PrizeKind, &d.PrizeName,
+		&d.PrizeValue, &d.CreatedAt}
+}
+
 func scanLotteryDraw(row rowScanner) (service.LotteryDrawRecord, error) {
 	var d service.LotteryDrawRecord
-	err := row.Scan(&d.ID, &d.ActivityID, &d.UserID, &d.Source, &d.SourceRedeemTotal,
-		&d.SourceRedeemThreshold, &d.SourceRedeemDrawNumber, &d.PrizeID, &d.PrizeKind, &d.PrizeName,
-		&d.PrizeValue, &d.CreatedAt)
+	err := row.Scan(lotteryDrawDestinations(&d)...)
+	return d, err
+}
+
+func scanLotteryAdminDraw(row rowScanner) (service.LotteryAdminDrawRecord, error) {
+	var d service.LotteryAdminDrawRecord
+	dest := append(lotteryDrawDestinations(&d.LotteryDrawRecord), &d.Email, &d.Username)
+	err := row.Scan(dest...)
 	return d, err
 }
 
@@ -165,27 +176,32 @@ func (r *lotteryRepository) ListUserDraws(ctx context.Context, slug string, user
 	if err != nil {
 		return nil, 0, err
 	}
-	return r.listDraws(ctx, a.ID, &userID, page, size)
+	const query = `SELECT ` + lotteryDrawColumns + ` FROM lottery_draw_records d`
+	return listLotteryDraws(ctx, r.db, a.ID, &userID, page, size, query, scanLotteryDraw)
 }
 
-func (r *lotteryRepository) ListDraws(ctx context.Context, activityID int64, userID *int64, page, size int) ([]service.LotteryDrawRecord, int64, error) {
+func (r *lotteryRepository) ListDraws(ctx context.Context, activityID int64, userID *int64, page, size int) ([]service.LotteryAdminDrawRecord, int64, error) {
 	var id int64
 	if err := r.db.QueryRowContext(ctx, `SELECT id FROM lottery_activities WHERE id=$1`, activityID).Scan(&id); err != nil {
 		return nil, 0, translatePersistenceError(err, service.ErrLotteryNotFound, nil)
 	}
-	return r.listDraws(ctx, activityID, userID, page, size)
+	const query = `SELECT ` + lotteryDrawColumns + `, COALESCE(u.email, ''), COALESCE(u.username, '')
+FROM lottery_draw_records d
+LEFT JOIN users u ON u.id=d.user_id AND u.deleted_at IS NULL`
+	return listLotteryDraws(ctx, r.db, activityID, userID, page, size, query, scanLotteryAdminDraw)
 }
 
-func (r *lotteryRepository) listDraws(ctx context.Context, activityID int64, userID *int64, page, size int) ([]service.LotteryDrawRecord, int64, error) {
+func listLotteryDraws[T any](ctx context.Context, db *sql.DB, activityID int64, userID *int64, page, size int,
+	query string, scan func(rowScanner) (T, error),
+) ([]T, int64, error) {
 	var total int64
-	err := r.db.QueryRowContext(ctx, `
+	err := db.QueryRowContext(ctx, `
 SELECT COUNT(*) FROM lottery_draw_records
 WHERE activity_id=$1 AND ($2::bigint IS NULL OR user_id=$2)`, activityID, userID).Scan(&total)
 	if err != nil {
 		return nil, 0, err
 	}
-	rows, err := r.db.QueryContext(ctx, `
-SELECT `+lotteryDrawColumns+` FROM lottery_draw_records d
+	rows, err := db.QueryContext(ctx, query+`
 WHERE d.activity_id=$1 AND ($2::bigint IS NULL OR d.user_id=$2)
 ORDER BY d.id DESC LIMIT $3 OFFSET $4`, activityID, userID, size, (page-1)*size)
 	if err != nil {
@@ -193,9 +209,9 @@ ORDER BY d.id DESC LIMIT $3 OFFSET $4`, activityID, userID, size, (page-1)*size)
 	}
 	defer func() { _ = rows.Close() }()
 
-	items := make([]service.LotteryDrawRecord, 0)
+	items := make([]T, 0)
 	for rows.Next() {
-		item, err := scanLotteryDraw(rows)
+		item, err := scan(rows)
 		if err != nil {
 			return nil, 0, err
 		}
