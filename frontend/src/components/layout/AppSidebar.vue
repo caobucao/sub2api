@@ -485,6 +485,10 @@ const MCPIcon = {
   render: () => h(Icon, { name: 'mcp' })
 }
 
+const CalendarIcon = {
+  render: () => h(Icon, { name: 'calendar' })
+}
+
 const BellIcon = {
   render: () =>
     h(
@@ -822,6 +826,7 @@ const adminNavItems = computed((): NavItem[] => {
         { path: '/admin/prompt-audit', label: t('nav.promptAudit'), icon: ShieldIcon },
       ],
     },
+    { path: '/admin/lotteries', label: t('nav.lottery'), icon: CalendarIcon },
     { path: '/admin/redeem', label: t('nav.redeemCodes'), icon: TicketIcon, hideInSimpleMode: true },
     { path: '/admin/promo-codes', label: t('nav.promoCodes'), icon: GiftIcon, hideInSimpleMode: true },
     {

@@ -589,6 +589,30 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/lotteries',
+    name: 'AdminLotteries',
+    component: () => import('@/views/admin/LotteryActivitiesView.vue'),
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Activity Management',
+      titleKey: 'admin.lottery.title',
+      descriptionKey: 'admin.lottery.description'
+    }
+  },
+  {
+    path: '/admin/lotteries/:id(\\d+)',
+    name: 'AdminLotteryDetail',
+    component: () => import('@/views/admin/LotteryActivityView.vue'),
+    props: true,
+    meta: {
+      requiresAuth: true,
+      requiresAdmin: true,
+      title: 'Activity Details',
+      titleKey: 'admin.lottery.activityDetail'
+    }
+  },
+  {
     path: '/admin/redeem',
     name: 'AdminRedeem',
     component: () => import('@/views/admin/RedeemView.vue'),
